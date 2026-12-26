@@ -2,17 +2,17 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5,user-scalable=yes">
 <meta name="theme-color" content="#101b2b">
 <title>Subway Run — Chase Camera Runner</title>
 <style>
 :root{color-scheme:dark;--gold:#ffdf48;--ink:#101b2b;--panel:#1a2b42;--muted:#b8c8d8}
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:radial-gradient(ellipse at 50% -8%,#426d86 0,#172b40 42%,#081522 100%);font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:#fff}
-body{display:flex;justify-content:center;padding:14px 10px 22px}.app{width:min(100%,560px)}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;background:radial-gradient(ellipse at 50% -8%,#426d86 0,#172b40 42%,#081522 100%);font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:#fff}
+body{display:flex;justify-content:center;padding:14px 10px 22px;min-height:100vh;overflow-y:auto;touch-action:pan-y}.app{width:min(100%,560px)}
 .header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 10px}.logo{font-weight:1000;letter-spacing:1px;font-size:clamp(20px,5vw,28px);color:var(--gold);text-shadow:0 3px 0 #b94e23}.logo small{display:block;font-size:10px;letter-spacing:3px;color:#d5e3f0;text-shadow:none;margin-top:-2px}
 .mode{border:1px solid #f4d75d;background:#3a321c;color:#ffe982;border-radius:999px;padding:8px 12px;font-size:12px;font-weight:900;white-space:nowrap}
 .hud{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:9px}.stat{background:linear-gradient(155deg,#304e6b,#14263b 72%);border:1px solid #66849d;border-radius:13px;padding:8px 6px;text-align:center;box-shadow:0 4px 0 #07121e, inset 0 1px 0 #ffffff22}.stat label{display:block;color:#a9bed3;text-transform:uppercase;font-size:9px;font-weight:800;letter-spacing:1.2px}.stat strong{font-variant-numeric:tabular-nums;font-size:clamp(17px,4vw,22px);line-height:1.35}
-.stage{position:relative;border:3px solid #b3c7d2;border-radius:20px;overflow:hidden;box-shadow:0 18px 42px #0009,0 0 0 4px #304a60, inset 0 0 0 1px #ffffff33;background:#163b54;touch-action:none}canvas{display:block;width:100%;height:auto;aspect-ratio:480/800;touch-action:none}
+.stage{position:relative;border:3px solid #b3c7d2;border-radius:20px;overflow:hidden;box-shadow:0 18px 42px #0009,0 0 0 4px #304a60, inset 0 0 0 1px #ffffff33;background:#163b54;touch-action:pan-y}canvas{display:block;width:100%;height:auto;aspect-ratio:480/800;touch-action:pan-y}
 .controls{display:flex;gap:8px;justify-content:center;margin:11px 0 8px;flex-wrap:wrap}.action-controls{display:flex;gap:12px;justify-content:center;margin:9px 0 8px}.action-controls button{min-width:132px;padding:13px 18px;font-size:14px;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}.action-controls .jump-action{background:linear-gradient(#ffe96b,#ffc72f);color:#202636;box-shadow:0 4px 0 #9a6415}.action-controls .slide-action{background:linear-gradient(#8ee9ed,#36a8c3);color:#102838;box-shadow:0 4px 0 #17647d}button{border:0;border-radius:13px;padding:11px 15px;font-weight:950;font-size:13px;letter-spacing:.3px;cursor:pointer;background:linear-gradient(#ffe96b,#ffc72f);color:#202636;box-shadow:0 4px 0 #9a6415}button:active{transform:translateY(2px);box-shadow:0 2px 0 #9a6415}button.secondary{background:linear-gradient(#344e6d,#253c59);color:white;box-shadow:0 4px 0 #14243a;border:1px solid #5d7899}button:disabled{opacity:.45;cursor:not-allowed}
 .help{text-align:center;color:var(--muted);font-size:12px;line-height:1.5;padding:0 8px}.help b{color:#ffe36a}.footer{text-align:center;color:#7f98b2;font-size:10px;margin-top:8px}
 
@@ -254,7 +254,7 @@ const CHARACTERS=[
 ];
 const ADMIN_ACCESS_CODE='SUBWAY-ADMIN-2026'; // Código demonstrativo: altere antes de publicar. Acesso real exige autenticação no servidor.
 // Preencha com a URL do Web App do Google Apps Script para ativar o ranking compartilhado entre todos.
-const GLOBAL_RANKING_URL='https://script.google.com/macros/s/AKfycbwbrTzC2Dck_L7Myakc9lf6fuHKBI6aRTfWRByQcMa3yw7AtkheJxMzK3_0HJb9d5yIHQ/exec';
+const GLOBAL_RANKING_URL='https://script.google.com/macros/s/AKfycbzo78IvZtiWtCN2OaShLi1HDKILqjuY-iGKt6ocjomjQ6NqTTPxdmausJA6Jlhn1T1_mg/exec';
 let isAdmin=sessionStorage.getItem('subwayRunAdmin')==='true';
 let pendingExclusiveIndex=null;
 const storedCharacter=Number(localStorage.getItem('subwayRunCharacter')||0);
