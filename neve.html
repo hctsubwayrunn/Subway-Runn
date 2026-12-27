@@ -1,0 +1,1055 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101b2b">
+<title>Subway Runn — Mapa Neve</title>
+<style>
+:root{color-scheme:dark;--gold:#ffdf48;--ink:#101b2b;--panel:#1a2b42;--muted:#b8c8d8}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:radial-gradient(ellipse at 50% -8%,#426d86 0,#172b40 42%,#081522 100%);font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:#fff}
+body{display:flex;justify-content:center;padding:14px 10px 22px}.app{width:min(100%,560px)}
+.header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 10px}.logo{font-weight:1000;letter-spacing:1px;font-size:clamp(20px,5vw,28px);color:var(--gold);text-shadow:0 3px 0 #b94e23}.logo small{display:block;font-size:10px;letter-spacing:3px;color:#d5e3f0;text-shadow:none;margin-top:-2px}
+.mode{border:1px solid #f4d75d;background:#3a321c;color:#ffe982;border-radius:999px;padding:8px 12px;font-size:12px;font-weight:900;white-space:nowrap}
+.hud{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:9px}.stat{background:linear-gradient(155deg,#304e6b,#14263b 72%);border:1px solid #66849d;border-radius:13px;padding:8px 6px;text-align:center;box-shadow:0 4px 0 #07121e, inset 0 1px 0 #ffffff22}.stat label{display:block;color:#a9bed3;text-transform:uppercase;font-size:9px;font-weight:800;letter-spacing:1.2px}.stat strong{font-variant-numeric:tabular-nums;font-size:clamp(17px,4vw,22px);line-height:1.35}
+.stage{position:relative;border:3px solid #b3c7d2;border-radius:20px;overflow:hidden;box-shadow:0 18px 42px #0009,0 0 0 4px #304a60, inset 0 0 0 1px #ffffff33;background:#163b54;touch-action:none}canvas{display:block;width:100%;height:auto;aspect-ratio:480/800;touch-action:none}
+.controls{display:flex;gap:8px;justify-content:center;margin:11px 0 8px;flex-wrap:wrap}.action-controls{display:flex;gap:12px;justify-content:center;margin:9px 0 8px}.action-controls button{min-width:132px;padding:13px 18px;font-size:14px;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}.action-controls .jump-action{background:linear-gradient(#ffe96b,#ffc72f);color:#202636;box-shadow:0 4px 0 #9a6415}.action-controls .slide-action{background:linear-gradient(#8ee9ed,#36a8c3);color:#102838;box-shadow:0 4px 0 #17647d}button{border:0;border-radius:13px;padding:11px 15px;font-weight:950;font-size:13px;letter-spacing:.3px;cursor:pointer;background:linear-gradient(#ffe96b,#ffc72f);color:#202636;box-shadow:0 4px 0 #9a6415}button:active{transform:translateY(2px);box-shadow:0 2px 0 #9a6415}button.secondary{background:linear-gradient(#344e6d,#253c59);color:white;box-shadow:0 4px 0 #14243a;border:1px solid #5d7899}button:disabled{opacity:.45;cursor:not-allowed}
+.help{text-align:center;color:var(--muted);font-size:12px;line-height:1.5;padding:0 8px}.help b{color:#ffe36a}.footer{text-align:center;color:#7f98b2;font-size:10px;margin-top:8px}
+
+.catalog{margin:12px 0 14px;padding:12px;border:1px solid #68839a;border-radius:16px;background:linear-gradient(160deg,#203c56,#102338);box-shadow:0 7px 18px #0005}
+.catalog-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+.catalog-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}.character-card.locked{border-color:#8c78a9;background:linear-gradient(145deg,#353247,#172538)}.character-status.locked{color:#e2c9ff}
+.catalog-title{font-size:15px;font-weight:1000;letter-spacing:.5px;color:#ffe36a}
+.catalog-sub{font-size:10px;color:#bed0df;margin-top:2px}
+.catalog-toggle{padding:8px 10px;font-size:11px}
+.catalog-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.catalog-grid[hidden]{display:none}
+.character-card{display:flex;align-items:center;gap:9px;text-align:left;min-width:0;padding:9px;border:1px solid #526f88;border-radius:12px;background:linear-gradient(145deg,#2a4660,#172b40);color:#fff;box-shadow:0 3px 0 #0b1928;transition:border-color .12s,transform .12s,background .12s}
+.character-card.selected{border:2px solid #ffe36a;background:linear-gradient(145deg,#4a4b37,#263b4d);padding:8px;box-shadow:0 0 0 2px #ffe36a33,0 3px 0 #0b1928}
+.character-card:disabled{opacity:.48;cursor:not-allowed}
+.character-card.exclusive{border-color:#bd91ff;background:linear-gradient(145deg,#44345f,#192b45)}
+.character-card.exclusive.selected{border-color:#ffe36a;background:linear-gradient(145deg,#51445f,#263b4d);box-shadow:0 0 0 2px #caa4ff55,0 3px 0 #0b1928}
+.character-status.exclusive{color:#d8baff}
+.character-status.exclusive.active{color:#ffe36a}
+.avatar{position:relative;display:block;flex:0 0 48px;width:48px;height:54px;border-radius:10px;background:linear-gradient(180deg,#6a91a4,#29465e);overflow:hidden}
+.avatar .a-head{position:absolute;width:17px;height:17px;border-radius:50%;left:16px;top:5px;background:var(--skin)}
+.avatar .a-hat{position:absolute;width:22px;height:8px;left:13px;top:3px;border-radius:7px 7px 3px 3px;background:var(--cap);z-index:2}
+.avatar .a-body{position:absolute;width:26px;height:23px;left:11px;top:21px;border-radius:8px 8px 5px 5px;background:var(--coat);border-bottom:4px solid var(--coat-dark)}
+.avatar .a-pack{position:absolute;width:10px;height:17px;left:5px;top:24px;border-radius:4px;background:var(--pack);border:1px solid #ffffff55}
+.avatar .a-legs{position:absolute;width:7px;height:12px;left:16px;top:42px;border-radius:2px;background:var(--pants);box-shadow:10px 0 0 var(--pants)}
+.avatar .a-shoes{position:absolute;width:10px;height:5px;left:13px;top:49px;border-radius:4px;background:var(--shoes);box-shadow:10px 0 0 var(--shoes)}
+.avatar .a-hat::before,.avatar .a-hat::after{content:'';position:absolute;display:none}
+.avatar.hair-curly .a-hat{left:9px;top:2px;width:30px;height:16px;border-radius:11px 11px 8px 8px;background:var(--hair);box-shadow:-4px 4px 0 -1px var(--hair),4px 4px 0 -1px var(--hair)}
+.avatar.hair-curly .a-hat::before{display:block;left:3px;top:-4px;width:8px;height:8px;border-radius:50%;background:var(--hair);box-shadow:8px -2px 0 var(--hair),16px 0 0 var(--hair),21px 5px 0 -1px var(--hair)}
+.avatar.hair-wavy .a-hat{left:11px;top:3px;width:26px;height:13px;border-radius:55% 45% 48% 35%;background:var(--hair);transform:rotate(-7deg);box-shadow:-3px 5px 0 -1px var(--hair),4px 4px 0 -1px var(--hair)}
+.avatar.hair-wavy .a-hat::after{display:block;right:1px;top:7px;width:6px;height:8px;border-radius:2px 2px 5px 5px;background:var(--hair)}
+.character-meta{min-width:0;display:flex;flex-direction:column;gap:3px}
+.character-name{font-size:12px;font-weight:950;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.character-status{font-size:9px;font-weight:900;letter-spacing:.4px;color:#8ff0b0}
+.character-status.active{color:#ffe36a}
+.catalog-note{font-size:10px;color:#a9bfd1;margin:9px 2px 0;line-height:1.4}
+
+.admin-modal[hidden]{display:none!important}
+.admin-modal{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(3,10,18,.78);backdrop-filter:blur(5px)}
+.admin-dialog{width:min(100%,360px);padding:20px;border:1px solid #9b83c7;border-radius:18px;background:linear-gradient(155deg,#293b59,#101d30);box-shadow:0 22px 70px #000b}
+.admin-dialog h2{margin:0 0 6px;color:#e2c6ff;font-size:20px}.admin-dialog p{margin:0 0 14px;color:#c3d1df;font-size:12px;line-height:1.5}
+.admin-dialog label{display:block;margin:0 0 6px;color:#f5e9ff;font-size:12px;font-weight:800}
+.admin-dialog input{width:100%;padding:13px 12px;border:1px solid #8b78aa;border-radius:10px;background:#0c1727;color:white;font-size:16px;outline:none}
+.admin-dialog input:focus{border-color:#ffe36a;box-shadow:0 0 0 3px #ffe36a33}
+.admin-dialog .admin-error{min-height:18px;margin:8px 0 2px;color:#ff9a9a;font-size:11px;font-weight:800}
+.admin-dialog .admin-buttons{display:flex;gap:9px;margin-top:12px}.admin-dialog .admin-buttons button{flex:1}
+@media(max-width:360px){.catalog{padding:9px}.catalog-grid{gap:6px}.character-card{padding:7px;gap:7px}.character-card.selected{padding:6px}.avatar{flex-basis:42px;width:42px}.avatar .a-head{left:13px}.avatar .a-hat{left:10px}.avatar .a-body{left:8px}.avatar .a-pack{left:3px}.avatar .a-legs{left:13px}.avatar .a-shoes{left:10px}.character-name{font-size:11px}}
+@media(min-width:700px){body{padding-top:22px}.app{width:480px}}
+/* Interface refinada: painéis consistentes, hierarquia visual e controles acessíveis. */
+.header{padding:11px 13px;border:1px solid #6e8ba4;border-radius:17px;background:linear-gradient(135deg,rgba(33,65,91,.96),rgba(12,29,47,.96));box-shadow:0 7px 18px #0005,inset 0 1px 0 #ffffff20}
+.header-right{display:flex;align-items:flex-end;flex-direction:column;gap:6px}
+.logo{line-height:1.06;text-shadow:0 2px 0 #9e4a27,0 0 18px #ffcb4a30}
+.logo small{font-size:9px;letter-spacing:2.4px;color:#c4d7e7;margin-top:4px}
+.mode{padding:7px 10px;font-size:10px;box-shadow:inset 0 1px 0 #ffffff22}
+.admin-status{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border:1px solid #f5d56b;border-radius:999px;background:linear-gradient(135deg,#66501b,#342812);color:#ffe98c;font-size:10px;font-weight:1000;letter-spacing:.8px;box-shadow:0 0 13px #e9bf4a2b}
+.admin-status[hidden]{display:none}
+.hud{gap:8px;margin:10px 0}
+.stat{border-color:#7896ad;border-radius:14px;padding:9px 5px;background:linear-gradient(155deg,rgba(54,84,112,.98),rgba(17,37,58,.99) 78%);box-shadow:0 4px 0 #07121e,inset 0 1px 0 #ffffff27}
+.stat label{font-size:9px;letter-spacing:1px}
+.stat strong{font-size:clamp(16px,4vw,21px)}
+.stage{border:3px solid #c1d4df;border-radius:22px;box-shadow:0 18px 44px #0009,0 0 0 4px #2b4962,0 0 26px #6eb9db22,inset 0 0 0 1px #ffffff44}
+.controls{margin:13px 0 9px;gap:9px}
+.controls button{min-width:104px;transition:filter .13s,transform .13s}
+button:hover{filter:brightness(1.08)}
+button:focus-visible{outline:3px solid #fff2a0;outline-offset:3px}
+.action-controls{gap:12px;margin:10px 0}
+.action-controls button{flex:1;max-width:190px;min-height:48px;border-radius:15px;font-size:14px;box-shadow:0 5px 0 #0005,inset 0 1px 0 #ffffff55}
+.catalog{margin-top:14px;border-color:#7896ad;border-radius:18px;background:linear-gradient(160deg,#254660,#102338);box-shadow:0 9px 22px #0006,inset 0 1px 0 #ffffff1c}
+.catalog-title{font-size:14px;letter-spacing:.7px}
+.catalog-sub{font-size:10px;line-height:1.4}
+.character-card{border-radius:13px;min-height:72px;transition:transform .12s,border-color .12s,filter .12s}
+.character-card:not(:disabled):hover{transform:translateY(-1px);filter:brightness(1.08)}
+.character-card.selected{box-shadow:0 0 0 2px #ffe36a44,0 4px 0 #0b1928}
+.admin-dialog{border-color:#c0a0ec;box-shadow:0 22px 70px #000b,0 0 28px #a77be633}
+.admin-dialog .admin-buttons button{min-height:44px}
+.help{margin-top:10px;padding:12px 10px;border:1px solid #46627a;border-radius:13px;background:#10253a9c}
+.footer{padding:5px 12px 0;line-height:1.45}
+@media(max-width:390px){.header{padding:9px 10px}.logo{font-size:19px}.mode{font-size:9px;padding:6px 8px}.admin-status{font-size:9px;padding:5px 8px}.stat{padding:7px 3px}.stat label{font-size:8px}.controls{gap:7px}.controls button{min-width:0;flex:1;padding:10px 8px;font-size:11px}.action-controls button{padding:12px 8px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Painel de ranking e acabamento da interface de lançamento. */
+.game-intro{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 1px 10px;padding:11px 13px;border:1px solid #7595ae;border-radius:15px;background:linear-gradient(110deg,#17334d,#254d68 58%,#19334b);box-shadow:0 6px 16px #0004}
+.game-intro strong{display:block;color:#fff1ac;font-size:12px;letter-spacing:.7px}
+.game-intro span{display:block;margin-top:3px;color:#c6d8e6;font-size:10px;line-height:1.35}
+.intro-chip{flex:0 0 auto;padding:7px 9px;border:1px solid #f1d575;border-radius:999px;background:#53431e;color:#ffe998;font-size:10px;font-weight:950;white-space:nowrap}
+.leaderboard{margin:13px 0 14px;padding:13px;border:1px solid #7896ad;border-radius:18px;background:linear-gradient(155deg,#1e3e58,#102338 78%);box-shadow:0 9px 22px #0006,inset 0 1px 0 #ffffff1c}
+.rank-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:11px}
+.rank-kicker{color:#a9c2d5;font-size:9px;font-weight:900;letter-spacing:1.5px}
+.rank-title{margin:2px 0 0;color:#ffe36a;font-size:17px;font-weight:1000;letter-spacing:.4px}
+.rank-subtitle{margin-top:3px;color:#bed0df;font-size:10px;line-height:1.4}
+.rank-trophy{width:42px;height:42px;display:grid;place-items:center;border:1px solid #c9a74b;border-radius:13px;background:linear-gradient(145deg,#66501e,#332914);font-size:22px;box-shadow:0 4px 12px #0004}
+.rank-profile{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;align-items:end;margin:10px 0}
+.rank-profile label{display:block;color:#d6e3ed;font-size:10px;font-weight:900}
+.rank-profile input{display:block;width:100%;margin-top:5px;padding:10px 11px;border:1px solid #68869f;border-radius:10px;background:#0b1c2d;color:#fff;font-size:14px;outline:none}
+.rank-profile input:focus{border-color:#ffe36a;box-shadow:0 0 0 3px #ffe36a28}
+.rank-profile button{padding:10px 13px;font-size:11px}
+.rank-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:10px 0}
+.rank-tabs button{padding:9px 8px;border:1px solid #68869f;border-radius:10px;background:linear-gradient(#344e6d,#253c59);color:#e6f0f7;box-shadow:none;font-size:10px}
+.rank-tabs button.active{border-color:#f4d56a;background:linear-gradient(#ffe98a,#e9b83e);color:#273144;box-shadow:0 3px 0 #94651a}
+.rank-status{margin:8px 1px;padding:8px 9px;border-radius:9px;background:#0b1b2bcc;color:#b9cddd;font-size:10px;line-height:1.4}
+.rank-list{display:grid;gap:6px;margin:8px 0 0;padding:0;list-style:none}
+.rank-row{display:grid;grid-template-columns:27px minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 9px;border:1px solid #496781;border-radius:10px;background:linear-gradient(100deg,#294760,#172d43)}
+.rank-pos{display:grid;place-items:center;width:25px;height:25px;border-radius:8px;background:#0e2236;color:#ffe36a;font-size:11px;font-weight:1000}
+.rank-row:nth-child(1) .rank-pos{background:linear-gradient(145deg,#ffe98a,#bd8729);color:#38280b}
+.rank-row:nth-child(2) .rank-pos{background:linear-gradient(145deg,#e9f1f7,#8c9eaf);color:#1b2938}
+.rank-row:nth-child(3) .rank-pos{background:linear-gradient(145deg,#e6ad79,#8d5736);color:#27180f}
+.rank-player{min-width:0}
+.rank-player strong{display:block;overflow:hidden;color:#fff;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.rank-player small{display:block;margin-top:2px;color:#a9bfd1;font-size:9px}
+.rank-score{text-align:right;color:#ffe36a;font-size:12px;font-weight:1000;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rank-empty{padding:15px 10px;border:1px dashed #58758e;border-radius:10px;color:#afc3d4;text-align:center;font-size:11px;line-height:1.5}
+.rank-foot{margin:9px 1px 0;color:#8fa9be;font-size:9px;line-height:1.5}
+.rank-global-ready{color:#95f0b4;font-weight:900}.rank-local-only{color:#ffdf8b;font-weight:900}
+.admin-status{border-color:#ffe18b;background:linear-gradient(135deg,#78601e,#372b12);box-shadow:0 0 0 2px #f5d56b22,0 0 16px #e9bf4a55}
+@media(max-width:390px){.game-intro{padding:9px 10px}.rank-profile input{font-size:13px}.rank-title{font-size:15px}}
+
+
+/* Tela inicial de carregamento: transição curta, sem flashes ou câmera em movimento. */
+.loading-screen{position:fixed;inset:0;z-index:20000;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at 50% 28%,#315d78 0,#142b41 48%,#071321 100%);opacity:1;visibility:visible;transition:opacity .42s ease,visibility .42s ease}
+.loading-screen.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
+.loading-panel{width:min(100%,390px);padding:28px 24px 24px;border:1px solid #8ba8bc;border-radius:24px;background:linear-gradient(155deg,rgba(32,62,87,.97),rgba(10,26,43,.98));box-shadow:0 24px 70px #0009,inset 0 1px 0 #ffffff2a;text-align:center}
+.loading-mark{width:82px;height:82px;margin:0 auto 13px;display:grid;place-items:center;border:2px solid #f6d65e;border-radius:24px;background:linear-gradient(145deg,#fbe782,#d99a2c);box-shadow:0 7px 0 #80531c,0 0 28px #f5cf5833;font-size:43px}
+.loading-title{margin:0;color:#ffdf48;font-size:clamp(26px,8vw,34px);font-weight:1000;letter-spacing:1.3px;text-shadow:0 3px 0 #9d4a27}
+.loading-subtitle{margin:5px 0 20px;color:#d3e2ed;font-size:10px;font-weight:850;letter-spacing:3px}
+.loading-rail{height:9px;overflow:hidden;border:1px solid #7894aa;border-radius:999px;background:#091827;box-shadow:inset 0 2px 4px #0008}
+.loading-progress{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#ffb52d,#fff09a,#38c9d2);animation:loading-fill 1.05s cubic-bezier(.18,.68,.25,1) forwards}
+.loading-caption{margin:12px 0 0;color:#c2d5e3;font-size:11px;font-weight:750;letter-spacing:.6px}
+.loading-foot{margin-top:17px;color:#8eaabd;font-size:9px;letter-spacing:1.2px}
+@keyframes loading-fill{0%{width:4%}35%{width:48%}75%{width:82%}100%{width:100%}}
+.rank-save-feedback{min-height:17px;margin:-2px 1px 8px;color:#bdeccf;font-size:10px;font-weight:800;line-height:1.4}
+.rank-save-feedback.error{color:#ffaaa6}
+.rank-profile button{min-width:112px;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.loading-screen{transition:none}.loading-progress{animation:none;width:100%}}
+
+</style>
+</head>
+<body>
+<div id="loadingScreen" class="loading-screen" role="status" aria-live="polite" aria-label="Carregando Subway Run">
+  <div class="loading-panel">
+    <div class="loading-mark" aria-hidden="true">🚇</div>
+    <h1 class="loading-title">SUBWAY RUNN NEVE</h1>
+    <div class="loading-subtitle">CHASE CAM · 3 LANES</div>
+    <div class="loading-rail" aria-hidden="true"><div class="loading-progress"></div></div>
+    <p class="loading-caption">Preparando os trilhos congelados e a neve…</p>
+    <div class="loading-foot">CORRA · DESVIE · SUPERE SEU RECORDE</div>
+  </div>
+</div>
+<main class="app">
+  <header class="header">
+    <div class="logo">❄️ SUBWAY RUNN<small>MAPA NEVE · WINTER RUN</small></div>
+    <div class="header-right">
+      <div id="adminStatus" class="admin-status" hidden>👑 ADMIN ATIVO</div>
+      <div class="mode" id="modeBadge">🪙 MODO NORMAL</div>
+    </div>
+  </header>
+  <section class="game-intro" aria-label="Objetivo do jogo">
+    <div><strong>🏁 PRONTO PARA CORRER?</strong><span>Desvie dos trens, suba nos vagões e supere seu melhor tempo.</span></div>
+    <div class="intro-chip">CHASE CAM</div>
+  </section>
+  <section class="hud" aria-label="Placar">
+    <div class="stat"><label>⏱ Tempo</label><strong id="timer">00:00.0</strong></div>
+    <div class="stat"><label>Recorde</label><strong id="best">00:00.0</strong></div>
+    <div class="stat"><label>Distância</label><strong><span id="distance">0</span> m</strong></div>
+    <div class="stat"><label>🪙 Moedas</label><strong id="coinCount">0</strong></div>
+  </section>
+  <div class="stage"><canvas id="game" width="480" height="800" aria-label="Subway Run, jogo de corrida em três pistas"></canvas></div>
+  <div class="controls"><button id="start">▶ JOGAR</button><button class="secondary" id="pause" disabled>Ⅱ PAUSAR</button><button class="secondary" id="modeBtn">ATIVAR: NO COIN</button></div>
+  <div class="action-controls"><button id="jumpBtn" class="jump-action" aria-label="Pular">⬆ PULAR</button><button id="slideBtn" class="slide-action" aria-label="Deslizar">⬇ DESLIZAR</button></div>
+  <section class="catalog" aria-label="Catálogo de personagens">
+    <div class="catalog-head">
+      <div><div class="catalog-title">🧢 CATÁLOGO DE PERSONAGENS</div><div class="catalog-sub">12 personagens · 10 skins grátis + 2 exclusivos para administradores</div></div>
+      <div class="catalog-actions"><button id="adminAccessBtn" class="secondary catalog-toggle" type="button">🔒 LOGIN ADMIN</button><button id="catalogToggle" class="secondary catalog-toggle" type="button">RECOLHER</button></div>
+    </div>
+    <div id="characterGrid" class="catalog-grid"></div>
+    <p id="catalogNote" class="catalog-note">Escolha seu corredor. Heitor e Caio são exclusivos para administradores.</p>
+  </section>
+  <section class="leaderboard" aria-label="Ranking de recordes">
+    <div class="rank-head">
+      <div><div class="rank-kicker">PLACAR DA COMUNIDADE</div><h2 class="rank-title">🏆 RANKING GLOBAL</h2><div class="rank-subtitle">Os melhores tempos do Subway Run.</div></div>
+      <div class="rank-trophy" aria-hidden="true">🏆</div>
+    </div>
+    <div class="rank-profile">
+      <label for="rankPlayerName">Seu apelido no ranking<input id="rankPlayerName" type="text" maxlength="16" autocomplete="nickname" placeholder="Ex.: Corredor123"></label>
+      <button id="rankSaveName" type="button">SALVAR APELIDO</button>
+    </div>
+    <div id="rankSaveFeedback" class="rank-save-feedback" aria-live="polite">Digite um apelido e salve. Seu recorde é registrado ao terminar a corrida.</div>
+    <div class="rank-tabs" role="tablist" aria-label="Modo do ranking">
+      <button id="rankNormalTab" class="active" type="button" role="tab" aria-selected="true">🪙 NORMAL</button>
+      <button id="rankNoCoinTab" type="button" role="tab" aria-selected="false">🏁 NO COIN</button>
+    </div>
+    <div id="rankStatus" class="rank-status" aria-live="polite">Ranking global ainda precisa ser conectado a um servidor. Mostrando os recordes salvos neste navegador.</div>
+    <ol id="rankList" class="rank-list"></ol>
+    <p class="rank-foot">Use apenas um apelido, sem nome completo ou dados pessoais. O ranking global só aparece para todos depois de conectar e publicar o servidor de pontuação.</p>
+  </section>
+  <div id="adminLoginModal" class="admin-modal" hidden>
+    <form id="adminLoginForm" class="admin-dialog" role="dialog" aria-modal="true" aria-labelledby="adminLoginTitle" novalidate>
+      <h2 id="adminLoginTitle">🔐 Acesso de administrador</h2>
+      <p>Digite o código administrativo para liberar Heitor e Caio neste navegador.</p>
+      <label for="adminCodeInput">Código de acesso</label>
+      <input id="adminCodeInput" type="password" autocomplete="current-password" placeholder="Digite o código" required>
+      <div id="adminLoginError" class="admin-error" aria-live="polite"></div>
+      <div class="admin-buttons">
+        <button id="adminLoginCancel" class="secondary" type="button">CANCELAR</button>
+        <button id="adminLoginSubmit" type="button">ENTRAR</button>
+      </div>
+    </form>
+  </div>
+  <p class="help"><b>← →</b> ou <b>A / D</b>: trocar de pista com resposta rápida e transição suave · <b>↑ / ESPAÇO</b>: pular/subir no trem · <b>↓ / S</b>: deslizar<br>As barreiras baixas: PULE. Nas placas suspensas, você pode DESLIZAR por baixo ou PULAR por cima. No teto do trem, use os mesmos comandos e mude de pista para descer.<br>No celular: deslize para os lados, para cima ou para baixo, ou use os botões de ação.</p>
+  <div class="footer">Câmera de perseguição suave: horizonte nivelado e trilhos com movimento reduzido. Colete moedas no modo normal ou ative NO COIN.</div>
+</main>
+<script>
+(()=>{
+'use strict';
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const timerEl=document.getElementById('timer'),bestEl=document.getElementById('best'),distanceEl=document.getElementById('distance'),coinEl=document.getElementById('coinCount');
+const startBtn=document.getElementById('start'),pauseBtn=document.getElementById('pause'),modeBtn=document.getElementById('modeBtn'),modeBadge=document.getElementById('modeBadge'),jumpBtn=document.getElementById('jumpBtn'),slideBtn=document.getElementById('slideBtn');
+const characterGrid=document.getElementById('characterGrid'),catalogToggle=document.getElementById('catalogToggle'),catalogNote=document.getElementById('catalogNote'),adminAccessBtn=document.getElementById('adminAccessBtn');
+const adminStatusBadge=document.getElementById('adminStatus');
+const rankPlayerName=document.getElementById('rankPlayerName'),rankSaveName=document.getElementById('rankSaveName'),rankNormalTab=document.getElementById('rankNormalTab'),rankNoCoinTab=document.getElementById('rankNoCoinTab'),rankStatus=document.getElementById('rankStatus'),rankList=document.getElementById('rankList'),rankSaveFeedback=document.getElementById('rankSaveFeedback');
+const loadingScreen=document.getElementById('loadingScreen');
+const loadingStartedAt=performance.now();
+let loadingDismissed=false;
+function dismissLoadingScreen(){if(loadingDismissed)return;loadingDismissed=true;const wait=Math.max(0,720-(performance.now()-loadingStartedAt));setTimeout(()=>{loadingScreen?.classList.add('is-hidden');setTimeout(()=>loadingScreen?.remove(),480);},wait);}
+if(document.readyState==='complete')dismissLoadingScreen();else window.addEventListener('load',dismissLoadingScreen,{once:true});
+setTimeout(dismissLoadingScreen,2600);
+const adminLoginModal=document.getElementById('adminLoginModal'),adminLoginForm=document.getElementById('adminLoginForm'),adminCodeInput=document.getElementById('adminCodeInput'),adminLoginError=document.getElementById('adminLoginError'),adminLoginCancel=document.getElementById('adminLoginCancel'),adminLoginSubmit=document.getElementById('adminLoginSubmit');
+const CHARACTERS=[
+  {name:'Davi',role:'Corredor inicial',coat:'#ffbd43',coatMid:'#ee852c',coatDark:'#b95327',pack:'#36a0bf',packDark:'#175879',packAccent:'#f2b83d',cap:'#243b54',capBand:'#172d43',pants:'#24364b',shoes:'#e95748',skin:'#bd805e',accent:'#9fe0df',hair:'#26384d',hairStyle:'cap'},
+  {name:'Luna',role:'Estilo rosa',coat:'#ff83b7',coatMid:'#ed4d91',coatDark:'#a92e68',pack:'#b95dd8',packDark:'#6e3a9d',packAccent:'#ffe0f0',cap:'#713d91',capBand:'#4e2c70',pants:'#34304f',shoes:'#ffb4d2',skin:'#e0a27f',accent:'#ffe1ef',hair:'#482b53',hairStyle:'pony'},
+  {name:'Max',role:'Azul elétrico',coat:'#55b9f2',coatMid:'#287ec1',coatDark:'#174d83',pack:'#b7c9d8',packDark:'#657e99',packAccent:'#44e0e4',cap:'#183e66',capBand:'#102c4b',pants:'#243d59',shoes:'#42d9e8',skin:'#a96f52',accent:'#d9f8ff',hair:'#172e49',hairStyle:'cap'},
+  {name:'Jade',role:'Verde radical',coat:'#7be36d',coatMid:'#36b85e',coatDark:'#1d7547',pack:'#1b7958',packDark:'#10523e',packAccent:'#c5ff72',cap:'#2c8c4e',capBand:'#17643c',pants:'#294c43',shoes:'#b9f45c',skin:'#8e5b43',accent:'#e1ff9d',hair:'#183f32',hairStyle:'beanie'},
+  {name:'Ravi',role:'Vermelho turbo',coat:'#ff6b58',coatMid:'#df3b3b',coatDark:'#8f202d',pack:'#303b51',packDark:'#182338',packAccent:'#ffc34a',cap:'#9d2934',capBand:'#681b2a',pants:'#293044',shoes:'#ff9b45',skin:'#d29570',accent:'#ffe0a4',hair:'#34212a',hairStyle:'spiky'},
+  {name:'Nina',role:'Violeta cósmico',coat:'#a88aff',coatMid:'#7654d7',coatDark:'#49308e',pack:'#35b7ad',packDark:'#16766e',packAccent:'#f4d5ff',cap:'#614b9a',capBand:'#3b2d70',pants:'#34304f',shoes:'#73e7df',skin:'#f0c09b',accent:'#e9dcff',hair:'#392b61',hairStyle:'pony'},
+  {name:'Theo',role:'Amarelo solar',coat:'#ffe16b',coatMid:'#f6ae37',coatDark:'#b66a20',pack:'#294d80',packDark:'#18365c',packAccent:'#a8ddff',cap:'#253e68',capBand:'#15294a',pants:'#343c4b',shoes:'#fff0a6',skin:'#b77c58',accent:'#fff5bd',hair:'#1b283c',hairStyle:'hood'},
+  {name:'Bia',role:'Turquesa veloz',coat:'#57e0d2',coatMid:'#22aaa9',coatDark:'#126b78',pack:'#ed78a7',packDark:'#a83f72',packAccent:'#ffe0eb',cap:'#227b85',capBand:'#14545f',pants:'#254750',shoes:'#ff9ec1',skin:'#c88968',accent:'#d6fff7',hair:'#3d2832',hairStyle:'pony'},
+  {name:'Kai',role:'Grafite urbano',coat:'#657487',coatMid:'#39495e',coatDark:'#202b3c',pack:'#e87936',packDark:'#a34423',packAccent:'#ffe17a',cap:'#202b3c',capBand:'#111b2a',pants:'#1c2633',shoes:'#f0f2f4',skin:'#9c694e',accent:'#ffbf74',hair:'#141e2b',hairStyle:'spiky'},
+  {name:'Sol',role:'Gelo polar',coat:'#eaf8ff',coatMid:'#a9d9ed',coatDark:'#6495b8',pack:'#4b9ee0',packDark:'#28629b',packAccent:'#d9ffff',cap:'#71b6e5',capBand:'#367eae',pants:'#34516c',shoes:'#e7fbff',skin:'#e1b08c',accent:'#ffffff',hair:'#4f7d9b',hairStyle:'beanie'},
+  {name:'Heitor',role:'EXCLUSIVO · Ondulado castanho',exclusive:true,coat:'#24262b',coatMid:'#15171b',coatDark:'#08090c',pack:'#111318',packDark:'#050609',packAccent:'#4b515b',cap:'#17191e',capBand:'#090a0d',pants:'#111318',shoes:'#08090c',skin:'#bd805e',accent:'#9ca3af',hair:'#33231d',hairStyle:'wavy'},
+  {name:'Caio',role:'EXCLUSIVO · Cacheado ruivo',exclusive:true,coat:'#252327',coatMid:'#151419',coatDark:'#08080b',pack:'#101014',packDark:'#050507',packAccent:'#713b35',cap:'#241a1b',capBand:'#120d0e',pants:'#111115',shoes:'#09090c',skin:'#d29570',accent:'#d58a55',hair:'#b94c2d',hairStyle:'curly'}
+];
+const ADMIN_ACCESS_CODE='SUBWAY-ADMIN-2026'; // Código demonstrativo: altere antes de publicar. Acesso real exige autenticação no servidor.
+// Preencha com a URL do Web App do Google Apps Script para ativar o ranking compartilhado entre todos.
+const GLOBAL_RANKING_URL='https://script.google.com/macros/s/AKfycbzo78IvZtiWtCN2OaShLi1HDKILqjuY-iGKt6ocjomjQ6NqTTPxdmausJA6Jlhn1T1_mg/exec';
+let isAdmin=sessionStorage.getItem('subwayRunAdmin')==='true';
+let pendingExclusiveIndex=null;
+const storedCharacter=Number(localStorage.getItem('subwayRunCharacter')||0);
+let selectedCharacterIndex=Number.isInteger(storedCharacter)&&storedCharacter>=0&&storedCharacter<CHARACTERS.length?storedCharacter:0;
+if(CHARACTERS[selectedCharacterIndex]?.exclusive&&!isAdmin){selectedCharacterIndex=0;localStorage.setItem('subwayRunCharacter','0');}
+const W=480,H=800,HORIZON=205,PLAYER_Z=.95,TRAIN_LENGTH=.62;
+let state='ready',noCoin=false,lane=1,visualLane=1,laneFrom=1,laneChangeTime=0,laneVelocity=0,jump=0,jumpV=0,jumpBuffer=0,slide=0,worldTime=0,runTime=0,distance=0,speed=.36,spawnClock=0,objects=[],last=0,anim=0,best=Number(localStorage.getItem('subwayRunBestNormal')||0),coins=0,playerTilt=0,slidePhase=0,trainCooldown=0,landSquash=0;
+// Câmera de perseguição: acompanha o corredor com atraso suave, balanço e inclinação discretos.
+let cameraX=0,cameraRoll=0,cameraBob=0;
+// Referência ao trem atual: permite subir no teto, correr pelo vagão e saltar/descer.
+let rideTrain=null;
+// Chase cam estável: segue o corredor sem inclinar a imagem nem balançar o horizonte.
+const CAMERA_FOLLOW=.46,CAMERA_SMOOTH=7.2;
+const LANE_CHANGE_DURATION=.17,JUMP_BUFFER_TIME=.16,JUMP_VELOCITY=960,JUMP_GRAVITY=2300,SLIDE_DURATION=.40;
+let swipeStart=null,endReason='',finishKind='';
+const laneNames=[-1,0,1];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fmt=t=>{const m=Math.floor(t/60),s=(t%60);return String(m).padStart(2,'0')+':'+s.toFixed(1).padStart(4,'0')};
+let rankingMode='NORMAL';
+let rankingRefreshInFlight=false;
+
+function rankingJsonp(params,timeoutMs=12000){
+  return new Promise((resolve,reject)=>{
+    if(!GLOBAL_RANKING_URL) return reject(new Error('URL do ranking não configurada.'));
+    const callback='__subwayRankCb_'+Date.now()+'_'+Math.floor(Math.random()*1000000);
+    const script=document.createElement('script');
+    const url=new URL(GLOBAL_RANKING_URL);
+    Object.entries(params||{}).forEach(([key,value])=>url.searchParams.set(key,String(value)));
+    url.searchParams.set('callback',callback);
+    let finished=false;
+    const timer=setTimeout(()=>done(new Error('Tempo esgotado ao conectar ao ranking.')),timeoutMs);
+    function done(err,data){
+      if(finished)return;
+      finished=true;
+      clearTimeout(timer);
+      try{delete window[callback];}catch(e){window[callback]=undefined;}
+      script.remove();
+      if(err)reject(err);else resolve(data);
+    }
+    window[callback]=(data)=>done(null,data);
+    script.onerror=()=>done(new Error('Não foi possível carregar o ranking global.'));
+    script.src=url.toString();
+    document.head.appendChild(script);
+  });
+}
+const safeStorage=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key)||JSON.stringify(fallback))}catch(e){return fallback}};
+function currentPlayerName(){
+  const raw=String(rankPlayerName.value||'Corredor').replace(/[<>\\]/g,'').trim().slice(0,16);
+  return raw||'Corredor';
+}
+function localRanking(){return safeStorage('subwayRunLocalRanking',[]).filter(r=>r&&typeof r.name==='string'&&Number.isFinite(Number(r.timeSec)));}
+function renderRankRows(records,source='local'){
+  rankList.innerHTML='';
+  const filtered=records.filter(r=>r.mode===rankingMode).sort((a,b)=>Number(b.timeSec)-Number(a.timeSec)||Number(b.distance||0)-Number(a.distance||0)).slice(0,10);
+  if(!filtered.length){const empty=document.createElement('li');empty.className='rank-empty';empty.textContent='Ainda não há recordes neste modo. Faça uma corrida para entrar no ranking!';rankList.appendChild(empty);return;}
+  filtered.forEach((r,i)=>{
+    const row=document.createElement('li');row.className='rank-row';
+    const pos=document.createElement('span');pos.className='rank-pos';pos.textContent=String(i+1);
+    const who=document.createElement('span');who.className='rank-player';
+    const name=document.createElement('strong');name.textContent=String(r.name||'Corredor');
+    const detail=document.createElement('small');detail.textContent=(r.character||'Corredor')+' · '+Math.floor(Number(r.distance||0))+' m';
+    who.append(name,detail);
+    const score=document.createElement('span');score.className='rank-score';score.textContent=fmt(Number(r.timeSec)||0);
+    row.append(pos,who,score);rankList.appendChild(row);
+  });
+}
+async function refreshRanking(){
+  if(rankingRefreshInFlight)return;
+  if(rankPlayerName&&!rankPlayerName.value)rankPlayerName.value=safeStorage('subwayRunPlayerName','Corredor');
+  if(GLOBAL_RANKING_URL){
+    rankingRefreshInFlight=true;
+    rankStatus.textContent='Conectando ao ranking global…';
+    try{
+      const data=await rankingJsonp({mode:rankingMode});
+      if(!data.ok||!Array.isArray(data.records))throw new Error(data.error||'Resposta inválida');
+      renderRankRows(data.records,'global');rankStatus.innerHTML='<span class="rank-global-ready">● RANKING GLOBAL CONECTADO</span> · atualizado às '+new Date().toLocaleTimeString()+'.';
+    }catch(err){renderRankRows(localRanking(),'local');rankStatus.innerHTML='<span class="rank-local-only">● SEM CONEXÃO</span> · mostrando recordes deste navegador.';}
+    finally{rankingRefreshInFlight=false;}
+  }else{
+    renderRankRows(localRanking(),'local');
+    rankStatus.innerHTML='<span class="rank-local-only">● RANKING GLOBAL AINDA NÃO CONECTADO</span> · por enquanto, os recordes ficam salvos neste navegador.';
+  }
+}
+async function savePlayerNickname(){
+  const name=String(rankPlayerName.value||'').replace(/[<>\\\u0000-\u001f]/g,'').trim().slice(0,16);
+  if(!name){
+    rankSaveFeedback.textContent='Digite um apelido antes de salvar.';
+    rankSaveFeedback.classList.add('error');
+    rankPlayerName.focus();
+    return false;
+  }
+  rankPlayerName.value=name;
+  try{
+    localStorage.setItem('subwayRunPlayerName',JSON.stringify(name));
+    rankSaveFeedback.classList.remove('error');
+    rankSaveFeedback.textContent='✓ Apelido "'+name+'" salvo neste dispositivo. Seus próximos recordes usarão esse nome.';
+    rankSaveName.textContent='SALVO ✓';
+    if(state==='over'&&runTime>0){saveRunRecord();rankSaveFeedback.textContent='✓ Apelido salvo e recorde desta corrida atualizado para '+name+'.';}
+    await refreshRanking();
+    return true;
+  }catch(err){
+    rankSaveFeedback.classList.add('error');
+    rankSaveFeedback.textContent='Não foi possível salvar neste navegador. Verifique as permissões de armazenamento.';
+    return false;
+  }
+}
+function saveRunRecord(){
+  const entry={name:currentPlayerName(),mode:noCoin?'NO COIN':'NORMAL',timeSec:Number(runTime.toFixed(2)),distance:Math.floor(distance),coins,character:CHARACTERS[selectedCharacterIndex].name,createdAt:Date.now()};
+  const all=localRanking();
+  const same=all.findIndex(r=>String(r.name).toLowerCase()===entry.name.toLowerCase()&&r.mode===entry.mode);
+  if(same>=0){const old=all[same];if(Number(old.timeSec)>entry.timeSec||(Number(old.timeSec)===entry.timeSec&&Number(old.distance)>=entry.distance)){}else all.splice(same,1);}
+  if(same<0||!all.some(r=>String(r.name).toLowerCase()===entry.name.toLowerCase()&&r.mode===entry.mode&&Number(r.timeSec)>=entry.timeSec))all.push(entry);
+  const trimmed=all.sort((a,b)=>Number(b.timeSec)-Number(a.timeSec)).slice(0,100);
+  let localSaved=false;
+  try{localStorage.setItem('subwayRunLocalRanking',JSON.stringify(trimmed));localStorage.setItem('subwayRunPlayerName',JSON.stringify(entry.name));localSaved=true;}catch(e){rankSaveFeedback.textContent='O navegador bloqueou o salvamento do recorde.';rankSaveFeedback.classList.add('error');}
+  if(localSaved&&rankSaveFeedback){rankSaveFeedback.classList.remove('error');rankSaveFeedback.textContent='🏁 Recorde salvo neste dispositivo para '+entry.name+'.';}
+  if(GLOBAL_RANKING_URL){
+    rankingJsonp({action:'save',...entry}).then(()=>{rankStatus.textContent='Recorde enviado ao ranking global!';refreshRanking();}).catch(()=>{rankStatus.textContent='Recorde salvo neste navegador; não foi possível enviar ao ranking global.';refreshRanking();});
+  }
+  refreshRanking();
+}
+function setRankingMode(mode){rankingMode=mode;rankNormalTab.classList.toggle('active',mode==='NORMAL');rankNoCoinTab.classList.toggle('active',mode==='NO COIN');rankNormalTab.setAttribute('aria-selected',String(mode==='NORMAL'));rankNoCoinTab.setAttribute('aria-selected',String(mode==='NO COIN'));refreshRanking();}
+function updateHud(){timerEl.textContent=fmt(runTime);bestEl.textContent=fmt(best);distanceEl.textContent=Math.floor(distance);coinEl.textContent=coins}
+function setMode(){modeBadge.textContent=noCoin?'🏁 NO COIN CHALLENGE':'🪙 MODO NORMAL';modeBtn.textContent=noCoin?'DESATIVAR: NO COIN':'ATIVAR: NO COIN'}
+function openAdminLogin(targetIndex=null){
+  pendingExclusiveIndex=(Number.isInteger(targetIndex)&&CHARACTERS[targetIndex]?.exclusive)?targetIndex:null;
+  adminLoginError.textContent='';
+  adminCodeInput.value='';
+  adminLoginModal.hidden=false;
+  document.body.style.overflow='hidden';
+  setTimeout(()=>adminCodeInput.focus(),30);
+}
+function closeAdminLogin(){
+  adminLoginModal.hidden=true;
+  document.body.style.overflow='';
+  pendingExclusiveIndex=null;
+}
+function requestAdminAccess(targetIndex=null){
+  if(isAdmin)return true;
+  openAdminLogin(targetIndex);
+  return false;
+}
+function toggleAdminAccess(){
+  if(isAdmin){
+    isAdmin=false;sessionStorage.removeItem('subwayRunAdmin');
+    if(CHARACTERS[selectedCharacterIndex]?.exclusive){selectedCharacterIndex=0;localStorage.setItem('subwayRunCharacter','0');}
+  }else{openAdminLogin();}
+  updateCharacterCatalogState();drawScene();
+}
+function submitAdminLogin(e){
+  if(e){e.preventDefault();e.stopPropagation();}
+  const entered=String(adminCodeInput.value||'').trim().toUpperCase();
+  if(!entered){
+    adminLoginError.textContent='Digite o código de administrador.';
+    adminCodeInput.focus();
+    return false;
+  }
+  if(entered!==ADMIN_ACCESS_CODE){
+    adminLoginError.textContent='Código incorreto. Confira e tente novamente.';
+    adminCodeInput.select();
+    adminCodeInput.focus();
+    return false;
+  }
+  isAdmin=true;
+  try{sessionStorage.setItem('subwayRunAdmin','true');}catch(storageError){
+    // O modo continua ativo nesta página mesmo se o navegador bloquear o armazenamento de sessão.
+  }
+  const requested=pendingExclusiveIndex;
+  closeAdminLogin();
+  if(Number.isInteger(requested)&&CHARACTERS[requested]?.exclusive){
+    selectedCharacterIndex=requested;
+    try{localStorage.setItem('subwayRunCharacter',String(requested));}catch(storageError){}
+  }
+  updateCharacterCatalogState();drawScene();
+  return true;
+}
+function renderCharacterCatalog(){
+  characterGrid.innerHTML='';
+  CHARACTERS.forEach((ch,index)=>{
+    const card=document.createElement('button');
+    card.type='button';card.className='character-card'+(ch.exclusive?' exclusive':'')+(ch.exclusive&&!isAdmin?' locked':'')+(index===selectedCharacterIndex?' selected':'');
+    card.dataset.character=String(index);
+    card.setAttribute('aria-pressed',index===selectedCharacterIndex?'true':'false');
+    card.style.setProperty('--coat',ch.coat);card.style.setProperty('--coat-dark',ch.coatDark);card.style.setProperty('--pack',ch.pack);card.style.setProperty('--cap',ch.cap);card.style.setProperty('--hair',ch.hair);card.style.setProperty('--skin',ch.skin);card.style.setProperty('--pants',ch.pants);card.style.setProperty('--shoes',ch.shoes);
+    card.innerHTML='<span class="avatar" aria-hidden="true"><i class="a-pack"></i><i class="a-head"></i><i class="a-hat"></i><i class="a-body"></i><i class="a-legs"></i><i class="a-shoes"></i></span><span class="character-meta"><span class="character-name"></span><span class="character-status"></span></span>';
+    card.querySelector('.avatar').classList.add('hair-'+ch.hairStyle);
+    card.querySelector('.character-name').textContent=ch.name;
+    card.querySelector('.character-status').textContent=ch.exclusive?(!isAdmin?'🔒 SOMENTE ADMIN':(index===selectedCharacterIndex?'✓ EXCLUSIVO EM USO':'✦ EXCLUSIVO · ADMIN')):(index===selectedCharacterIndex?'✓ EM USO':'GRÁTIS');
+    card.querySelector('.character-status').classList.toggle('active',index===selectedCharacterIndex);
+    card.querySelector('.character-status').classList.toggle('exclusive',!!ch.exclusive);
+    card.querySelector('.character-status').classList.toggle('locked',!!ch.exclusive&&!isAdmin);
+    card.addEventListener('click',()=>{if(ch.exclusive&&!isAdmin){requestAdminAccess(index);return;}selectCharacter(index);});
+    characterGrid.appendChild(card);
+  });
+  updateCharacterCatalogState();
+}
+function updateCharacterCatalogState(){
+  const busy=state==='running'||state==='paused';
+  characterGrid.querySelectorAll('.character-card').forEach((card,index)=>{
+    const active=index===selectedCharacterIndex,character=CHARACTERS[index];
+    card.classList.toggle('selected',active);card.classList.toggle('exclusive',!!character.exclusive);card.classList.toggle('locked',!!character.exclusive&&!isAdmin);card.setAttribute('aria-pressed',active?'true':'false');card.disabled=busy;
+    const status=card.querySelector('.character-status');
+    status.textContent=character.exclusive?(!isAdmin?'🔒 SOMENTE ADMIN':(active?'✓ EXCLUSIVO EM USO':'✦ EXCLUSIVO · ADMIN')):(active?'✓ EM USO':'GRÁTIS');
+    status.classList.toggle('active',active);status.classList.toggle('exclusive',!!character.exclusive);status.classList.toggle('locked',!!character.exclusive&&!isAdmin);
+  });
+  adminAccessBtn.textContent=isAdmin?'🔓 SAIR DO ADMIN':'🔒 LOGIN ADMIN';
+  adminStatusBadge.hidden=!isAdmin;
+  catalogNote.textContent=busy?'Pause ou termine a corrida para trocar de personagem.':(isAdmin?`Modo administrador ativo. A coroa e o selo ADMIN aparecem acima do personagem durante a corrida. Personagem: ${CHARACTERS[selectedCharacterIndex].name}.`:`Personagem selecionado: ${CHARACTERS[selectedCharacterIndex].name}. Heitor e Caio estão bloqueados para jogadores comuns.`);
+}
+function selectCharacter(index){
+  if(state==='running'||state==='paused')return;
+  if(!Number.isInteger(index)||index<0||index>=CHARACTERS.length)return;
+  if(CHARACTERS[index].exclusive&&!isAdmin){requestAdminAccess(index);return;}
+  selectedCharacterIndex=index;
+  localStorage.setItem('subwayRunCharacter',String(index));
+  updateCharacterCatalogState();drawScene();
+}
+function trackHalf(z){return 66+z*178}
+function laneX(l,z){return W/2+(l-1)*trackHalf(z)*.66}
+function yAt(z){return HORIZON+Math.pow(z,1.48)*(H-HORIZON+22)}
+function rounded(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function poly(points,color){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);ctx.closePath();ctx.fill()}
+function drawSky(){
+  // Vale nevado ao amanhecer: montanhas, pinheiros e neve em movimento.
+  const sky=ctx.createLinearGradient(0,0,0,HORIZON+170);
+  sky.addColorStop(0,'#102b4b');sky.addColorStop(.42,'#4e83a7');sky.addColorStop(.78,'#b9d9e8');sky.addColorStop(1,'#eef8ff');
+  ctx.fillStyle=sky;ctx.fillRect(-100,-40,W+200,H+100);
+  const glow=ctx.createRadialGradient(350,115,4,350,115,150);
+  glow.addColorStop(0,'rgba(255,255,245,.95)');glow.addColorStop(.35,'rgba(205,235,255,.32)');glow.addColorStop(1,'rgba(205,235,255,0)');
+  ctx.fillStyle=glow;ctx.fillRect(180,-20,300,300);
+  ctx.fillStyle='#fffdf0';ctx.beginPath();ctx.arc(350,112,22,0,Math.PI*2);ctx.fill();
+  // Montanhas cobertas de neve em planos de profundidade.
+  for(let layer=0;layer<3;layer++){
+    const base=HORIZON-layer*18, drift=(distance*(.018+layer*.012))%600;
+    for(let i=0;i<5;i++){
+      const x=i*150-drift-80, peak=base-(55+((i*37+layer*19)%65));
+      ctx.fillStyle=layer===0?'#718fa7':layer===1?'#496d8b':'#294c70';
+      ctx.beginPath();ctx.moveTo(x,base+25);ctx.lineTo(x+72,peak);ctx.lineTo(x+145,base+25);ctx.closePath();ctx.fill();
+      ctx.fillStyle='#f3fbff';ctx.beginPath();ctx.moveTo(x+72,peak);ctx.lineTo(x+48,peak+35);ctx.lineTo(x+70,peak+27);ctx.lineTo(x+88,peak+39);ctx.closePath();ctx.fill();
+    }
+  }
+  // Pinheiros nas laterais da ferrovia.
+  for(let side=0;side<2;side++)for(let i=0;i<9;i++){
+    const z=((i/9+(distance*.035)%1)%1),y=yAt(z),x=side?480-(12+z*62):(12+z*62),s=.25+z*.95;
+    ctx.fillStyle='#173d4b';ctx.fillRect(x-2*s,y-27*s,4*s,29*s);
+    ctx.fillStyle='#174b50';
+    for(let k=0;k<3;k++){ctx.beginPath();ctx.moveTo(x,y-(48-k*14)*s);ctx.lineTo(x-15*s,y-(20-k*14)*s);ctx.lineTo(x+15*s,y-(20-k*14)*s);ctx.closePath();ctx.fill();}
+    ctx.fillStyle='rgba(245,252,255,.9)';ctx.beginPath();ctx.moveTo(x,y-48*s);ctx.lineTo(x-8*s,y-30*s);ctx.lineTo(x-2*s,y-33*s);ctx.lineTo(x+3*s,y-29*s);ctx.closePath();ctx.fill();
+  }
+  // Laterais geladas e postes de iluminação.
+  const wall=ctx.createLinearGradient(0,HORIZON,0,H);wall.addColorStop(0,'#b9d4e2');wall.addColorStop(1,'#5e8298');
+  poly([[0,HORIZON-4],[80,HORIZON+8],[38,H+20],[0,H+20]],wall);
+  poly([[480,HORIZON-4],[400,HORIZON+8],[442,H+20],[480,H+20]],wall);
+  for(let side=0;side<2;side++)for(let i=0;i<5;i++){
+    const z=((i/5+(distance*.045)%1)%1),y=yAt(z),x=side?480-(8+z*54):(8+z*54),h=18+z*105;
+    ctx.strokeStyle='#34556b';ctx.lineWidth=2+z*2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-h);ctx.stroke();
+    ctx.fillStyle='#fff5c4';ctx.shadowColor='#d9f4ff';ctx.shadowBlur=9*z;ctx.beginPath();ctx.arc(x,y-h,3+z*2,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+  }
+  // Neve caindo, com movimento contínuo durante a corrida.
+  for(let i=0;i<95;i++){
+    const x=(i*83+(worldTime*22*(1+(i%4))))%W;
+    const y=(i*47+(worldTime*48*(1+(i%3))))%H;
+    const r=.8+(i%3)*.55;ctx.fillStyle=`rgba(255,255,255,${.42+(i%4)*.12})`;
+    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  }
+  // Pórtico de sinalização da estação congelada.
+  ctx.strokeStyle='rgba(25,55,75,.85)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,HORIZON-24);ctx.quadraticCurveTo(240,HORIZON-5,480,HORIZON-24);ctx.stroke();
+  ctx.fillStyle='#294b63';ctx.fillRect(22,HORIZON-34,5,42);ctx.fillRect(453,HORIZON-34,5,42);
+  rounded(199,HORIZON-48,82,18,5,'#244b65');ctx.fillStyle='#eaf8ff';ctx.font='900 8px system-ui';ctx.textAlign='center';ctx.fillText('ROTA DA NEVE',240,HORIZON-36);
+}
+function drawTrack(){
+  const topL=151,topR=329,bottomL=-24,bottomR=504;
+  // Leito de brita, concreto e sombras para dar mais volume à pista.
+  poly([[topL-48,HORIZON],[topR+48,HORIZON],[bottomR,H+12],[bottomL,H+12]],'#243d50');
+  const bed=ctx.createLinearGradient(0,HORIZON,0,H);bed.addColorStop(0,'#b9d0dc');bed.addColorStop(.55,'#8faebe');bed.addColorStop(1,'#607f91');
+  poly([[topL,HORIZON],[topR,HORIZON],[bottomR-12,H+12],[bottomL+12,H+12]],bed);
+  // Três faixas de concreto discretas.
+  for(let l=0;l<3;l++){
+    const topX=laneX(l,0),botX=laneX(l,1),halfTop=27,halfBot=72;
+    poly([[topX-halfTop,HORIZON],[topX+halfTop,HORIZON],[botX+halfBot,H+12],[botX-halfBot,H+12]],l===1?'#d9e9f0':'#b9d0dc');
+    ctx.fillStyle='rgba(255,255,255,.035)';
+    poly([[topX-halfTop+5,HORIZON],[topX+halfTop-5,HORIZON],[botX+halfBot-10,H+12],[botX-halfBot+10,H+12]],'#ffffff0a');
+  }
+  // Dormentes em movimento e travessas metálicas.
+  for(let i=0;i<16;i++){
+    // Dormentes mais espaçados e lentos para reduzir o efeito de cintilação/vertigem.
+    const z=((i/16+(distance*.052)%1)%1),y=yAt(z),half=trackHalf(z)*1.02;
+    ctx.strokeStyle='rgba(31,57,75,.38)';ctx.lineWidth=2.5+z*7;ctx.beginPath();ctx.moveTo(W/2-half,y);ctx.lineTo(W/2+half,y);ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,.48)';ctx.lineWidth=.8+z*1.4;ctx.beginPath();ctx.moveTo(W/2-half,y-2);ctx.lineTo(W/2+half,y-2);ctx.stroke();
+  }
+  // Seis trilhos de aço, dois por pista, com brilho superior.
+  for(let l=0;l<3;l++){
+    for(let side of [-1,1]){
+      const x1=laneX(l,0)+side*10,x2=laneX(l,1)+side*43;
+      const rail=ctx.createLinearGradient(x1,HORIZON,x2,H);rail.addColorStop(0,'#b7d5e4');rail.addColorStop(.35,'#f7fdff');rail.addColorStop(.55,'#7898aa');rail.addColorStop(1,'#e5f3f8');
+      ctx.strokeStyle=rail;ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(x1,HORIZON);ctx.lineTo(x2,H+10);ctx.stroke();
+      ctx.strokeStyle='rgba(255,255,255,.38)';ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(x1-1,HORIZON);ctx.lineTo(x2-2,H+10);ctx.stroke();
+    }
+  }
+  // Guias de segurança amarelas nas bordas e reflexos de velocidade.
+  ctx.strokeStyle='rgba(117,205,238,.8)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(topL-39,HORIZON);ctx.lineTo(bottomL-1,H+8);ctx.moveTo(topR+39,HORIZON);ctx.lineTo(bottomR+1,H+8);ctx.stroke();
+  for(let i=0;i<9;i++){
+    const z=((i/9+(distance*.2)%1)%1),y=yAt(z),w=2+z*4;
+    ctx.fillStyle=`rgba(210,242,255,${.08+z*.16})`;ctx.fillRect(0,y,w,H-y);ctx.fillRect(W-w,y,w,H-y);
+  }
+}
+function drawTrainCar(x,y,scale,index){
+  const w=82*scale,h=166*scale;
+  const palettes=[['#ff765b','#a92e3b'],['#45bad4','#17647e'],['#f5c34e','#b96b2c']];
+  const pal=palettes[index%palettes.length];ctx.save();ctx.translate(x,y);
+  // Sombra de contato, rodas e faces laterais dão volume à composição.
+  ctx.globalAlpha=.34;ctx.fillStyle='#07121d';ctx.beginPath();ctx.ellipse(0,-h*.015,w*.72,h*.12,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+  poly([[-w*.50,-h*.92],[-w*.39,-h*.78],[-w*.39,-h*.06],[-w*.50,-h*.12]],'#5c2935');
+  poly([[w*.50,-h*.92],[w*.39,-h*.78],[w*.39,-h*.06],[w*.50,-h*.12]],'#762d37');
+  const body=ctx.createLinearGradient(-w/2,-h,w/2,0);body.addColorStop(0,pal[0]);body.addColorStop(.42,'#f47b56');body.addColorStop(1,pal[1]);
+  poly([[-w*.5,-h*.91],[-w*.42,-h],[w*.42,-h],[w*.5,-h*.91],[w*.46,-h*.10],[-w*.46,-h*.10]],body);
+  // Teto visível em perspectiva: painel metálico sobre o qual o corredor pode correr.
+  poly([[-w*.42,-h*.985],[w*.42,-h*.985],[w*.34,-h*1.19],[-w*.34,-h*1.19]],'#71858a');
+  poly([[-w*.38,-h*1.015],[w*.38,-h*1.015],[w*.31,-h*1.16],[-w*.31,-h*1.16]],'#9aabad');
+  ctx.strokeStyle='rgba(255,255,255,.52)';ctx.lineWidth=1.2*scale;ctx.beginPath();ctx.moveTo(-w*.31,-h*1.15);ctx.lineTo(w*.31,-h*1.15);ctx.stroke();
+  for(let roofRib=0;roofRib<4;roofRib++){const xx=-w*.24+roofRib*w*.16;ctx.strokeStyle='rgba(36,62,75,.42)';ctx.lineWidth=1.1*scale;ctx.beginPath();ctx.moveTo(xx,-h*1.14);ctx.lineTo(xx+w*.035,-h*1.025);ctx.stroke();}
+  ctx.strokeStyle='rgba(255,255,255,.4)';ctx.lineWidth=1.4*scale;ctx.beginPath();ctx.moveTo(-w*.39,-h*.96);ctx.lineTo(w*.39,-h*.96);ctx.stroke();
+  // Moldura do para-brisa e vidro refletivo.
+  rounded(-w*.405,-h*.91,w*.81,h*.285,8*scale,'#bce6e8');
+  const glass=ctx.createLinearGradient(0,-h*.90,0,-h*.66);glass.addColorStop(0,'#c8f8f1');glass.addColorStop(.48,'#4b8294');glass.addColorStop(1,'#1d4058');
+  rounded(-w*.355,-h*.875,w*.71,h*.205,5*scale,glass);
+  ctx.fillStyle='rgba(255,255,255,.43)';ctx.beginPath();ctx.moveTo(-w*.29,-h*.85);ctx.lineTo(-w*.12,-h*.85);ctx.lineTo(-w*.25,-h*.69);ctx.lineTo(-w*.34,-h*.69);ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=1*scale;ctx.beginPath();ctx.moveTo(0,-h*.87);ctx.lineTo(0,-h*.68);ctx.stroke();
+  // Painel frontal, grelha, faixa de segurança e para-choque.
+  rounded(-w*.13,-h*.62,w*.26,h*.39,4*scale,'#d8eee6');
+  rounded(-w*.085,-h*.57,w*.17,h*.29,3*scale,'#719ca5');
+  for(let i=0;i<4;i++){ctx.strokeStyle='rgba(24,51,67,.45)';ctx.lineWidth=1.2*scale;ctx.beginPath();ctx.moveTo(-w*.055,-h*(.53+i*.055));ctx.lineTo(w*.055,-h*(.53+i*.055));ctx.stroke();}
+  rounded(-w*.45,-h*.23,w*.90,h*.055,3*scale,'#ffe07a');
+  rounded(-w*.47,-h*.16,w*.94,h*.095,5*scale,'#253b4b');
+  rounded(-w*.43,-h*.075,w*.86,h*.055,4*scale,'#111f2c');
+  // Faróis com halo, indicadores e detalhes industriais.
+  ctx.shadowColor='#fff2b7';ctx.shadowBlur=15*scale;rounded(-w*.35,-h*.19,w*.13,h*.075,4*scale,'#fff6c8');rounded(w*.22,-h*.19,w*.13,h*.075,4*scale,'#fff6c8');ctx.shadowBlur=0;
+  rounded(-w*.46,-h*.31,w*.07,h*.055,2*scale,'#e94b48');rounded(w*.39,-h*.31,w*.07,h*.055,2*scale,'#e94b48');
+  ctx.fillStyle='#263443';for(const side of [-1,1]){ctx.beginPath();ctx.ellipse(side*w*.35,-h*.045,5*scale,8*scale,0,0,Math.PI*2);ctx.fill();}
+  // Pequenos parafusos e emblema original.
+  ctx.fillStyle='#f9d66c';for(const side of [-1,1]){ctx.beginPath();ctx.arc(side*w*.40,-h*.40,2.1*scale,0,Math.PI*2);ctx.fill();}
+  rounded(-w*.07,-h*.36,w*.14,h*.055,3*scale,'#f5d15b');
+  ctx.restore();
+}
+function drawTrain(obj){
+  // A frente vem primeiro e os vagões continuam ocupando a pista por alguns segundos.
+  for(let car=4;car>=0;car--){
+    const z=obj.z-car*.155;
+    if(z<.015||z>1.13)continue;
+    const scale=.18+Math.min(1,z)*.92;
+    drawTrainCar(laneX(obj.lane,Math.min(1,z)),yAt(Math.min(1,z)),scale,car);
+  }
+}
+function drawBarrier(obj,x,y,scale){
+  // Barreira baixa de pista: formato largo, faixas refletivas e pés bem visíveis.
+  const w=72*scale,h=66*scale,flash=.58+.42*Math.sin(worldTime*8+obj.z*4);
+  ctx.save();ctx.translate(x,y);
+  ctx.globalAlpha=.32;ctx.fillStyle='#06121c';ctx.beginPath();ctx.ellipse(0,-2*scale,w*.70,8*scale,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+  // Bases e pés inclinados para dar leitura de obstáculo físico.
+  poly([[-w*.43,-h*.12],[-w*.27,-h*.12],[-w*.37,0],[-w*.56,0]],'#1b3040');
+  poly([[w*.27,-h*.12],[w*.43,-h*.12],[w*.56,0],[w*.37,0]],'#1b3040');
+  rounded(-w*.49,-h*.24,w*.98,h*.13,4*scale,'#334b5a');
+  // Corpo da barreira e bordas metálicas.
+  const body=ctx.createLinearGradient(-w/2,0,w/2,0);body.addColorStop(0,'#8f2934');body.addColorStop(.22,'#e34e3e');body.addColorStop(.52,'#ff8a45');body.addColorStop(1,'#912d39');
+  rounded(-w*.51,-h*.88,w*1.02,h*.66,7*scale,body);
+  rounded(-w*.54,-h*.94,w*1.08,h*.16,5*scale,'#263e50');
+  rounded(-w*.53,-h*.29,w*1.06,h*.13,5*scale,'#263e50');
+  // Faixas diagonais amarelas e claras, recortadas dentro da placa.
+  ctx.save();ctx.beginPath();ctx.roundRect(-w*.47,-h*.82,w*.94,h*.51,4*scale);ctx.clip();
+  ctx.fillStyle='#ffd34f';ctx.fillRect(-w*.5,-h*.84,w,h*.55);
+  ctx.strokeStyle='#fff3bd';ctx.lineWidth=7*scale;
+  for(let i=-4;i<6;i++){ctx.beginPath();ctx.moveTo(i*w*.24,-h*.84);ctx.lineTo(i*w*.24+w*.30,-h*.29);ctx.stroke();}
+  ctx.restore();
+  // Refletores piscando nas extremidades.
+  for(const side of [-1,1]){
+    ctx.shadowColor='#ffe77c';ctx.shadowBlur=10*scale*flash;ctx.fillStyle=flash>.78?'#fff8c2':'#ffc83d';
+    ctx.beginPath();ctx.arc(side*w*.43,-h*.55,4.3*scale,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(side*w*.43-1.2*scale,-h*.57,1.3*scale,0,Math.PI*2);ctx.fill();
+  }
+  rounded(-w*.16,-h*.13,w*.32,h*.09,3*scale,'#192d3d');
+  ctx.fillStyle='#fff0a1';ctx.font=`900 ${Math.max(7,8*scale)}px system-ui`;ctx.textAlign='center';ctx.fillText('PULE',0,-h*.065);
+  ctx.restore();
+}
+function drawGate(obj,x,y,scale){
+  // Placa suspensa: deixa um vão inferior claro para o jogador deslizar.
+  const w=78*scale,h=108*scale,flash=.60+.40*Math.sin(worldTime*7+obj.z*3);
+  ctx.save();ctx.translate(x,y);
+  ctx.globalAlpha=.28;ctx.fillStyle='#07121d';ctx.beginPath();ctx.ellipse(0,0,w*.72,8*scale,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+  // Bases externas, mantendo o centro livre para o movimento de deslize.
+  poly([[-w*.57,-h*.02],[-w*.34,-h*.02],[-w*.42,0],[-w*.66,0]],'#172d3c');
+  poly([[w*.34,-h*.02],[w*.57,-h*.02],[w*.66,0],[w*.42,0]],'#172d3c');
+  const post=ctx.createLinearGradient(-w/2,0,w/2,0);post.addColorStop(0,'#8c2638');post.addColorStop(.48,'#f18a58');post.addColorStop(1,'#8c2638');
+  rounded(-w*.56,-h,w*.17,h,5*scale,post);rounded(w*.39,-h,w*.17,h,5*scale,post);
+  // Frisos nas colunas.
+  ctx.strokeStyle='rgba(255,237,184,.65)';ctx.lineWidth=2*scale;
+  for(const side of [-1,1]){const px=side*w*.48;for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(px-3*scale,-h+12*scale+i*18*scale);ctx.lineTo(px+3*scale,-h+20*scale+i*18*scale);ctx.stroke();}}
+  // Travessa superior, a altura que exige abaixar o personagem.
+  rounded(-w*.64,-h*1.01,w*1.28,h*.30,7*scale,'#26394a');
+  const board=ctx.createLinearGradient(0,-h,0,-h*.72);board.addColorStop(0,'#fff5c4');board.addColorStop(.55,'#ffd45b');board.addColorStop(1,'#d88a2d');
+  rounded(-w*.60,-h*.99,w*1.20,h*.22,5*scale,board);
+  ctx.save();ctx.beginPath();ctx.roundRect(-w*.58,-h*.97,w*1.16,h*.17,4*scale);ctx.clip();
+  ctx.strokeStyle='#ad4538';ctx.lineWidth=5*scale;for(let i=-3;i<5;i++){ctx.beginPath();ctx.moveTo(i*w*.28,-h);ctx.lineTo(i*w*.28+w*.17,-h*.78);ctx.stroke();}
+  ctx.restore();
+  // Luzes de aviso e indicação de deslize.
+  for(const side of [-1,1]){ctx.shadowColor='#fff0a2';ctx.shadowBlur=9*scale*flash;ctx.fillStyle=flash>.8?'#fffbd5':'#ffd65a';ctx.beginPath();ctx.arc(side*w*.51,-h*.86,3.6*scale,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;}
+  ctx.fillStyle='#75362d';ctx.font=`1000 ${Math.max(7,8*scale)}px system-ui`;ctx.textAlign='center';ctx.fillText('ABAIXE',0,-h*.83);
+  ctx.restore();
+}
+function drawActionCue(kind,x,y,scale){
+  // Lembrete visual curto aparece apenas quando o obstáculo já está próximo.
+  const label=(kind==='barrier'||kind==='roofBarrier')?'PULE':'PULE / DESLIZE';
+  const w=(label==='PULE'?48:94)*scale,h=17*scale,top=y-(kind==='barrier'||kind==='roofBarrier'?78:116)*scale;
+  ctx.save();ctx.globalAlpha=clamp((scale-.28)*2.1,.45,1);
+  rounded(x-w/2,top-h,w,h,6*scale,'rgba(8,26,42,.92)');
+  ctx.strokeStyle=label==='PULE'?'#ffcf4b':'#9de4ee';ctx.lineWidth=1.5*scale;ctx.stroke();
+  ctx.fillStyle=label==='PULE'?'#ffe36a':'#b8f2f4';ctx.font=`1000 ${Math.max(6,8*scale)}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,x,top-h/2+.4*scale);
+  ctx.restore();
+}
+function drawCoins(obj,x,y,scale){
+  ctx.save();ctx.translate(x,y);const spin=.32+Math.abs(Math.cos(worldTime*8+obj.z*5))*.68;ctx.scale(scale*spin,scale);
+  ctx.shadowColor='#ffc928';ctx.shadowBlur=18*scale;ctx.fillStyle='#b96c14';ctx.beginPath();ctx.ellipse(0,2,13,18,0,0,Math.PI*2);ctx.fill();
+  const gold=ctx.createLinearGradient(-10,-16,10,16);gold.addColorStop(0,'#fff6a6');gold.addColorStop(.28,'#ffe34b');gold.addColorStop(.62,'#f4a91e');gold.addColorStop(1,'#fff07a');
+  ctx.fillStyle=gold;ctx.beginPath();ctx.ellipse(0,0,11,16,0,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+  ctx.strokeStyle='#fff8c6';ctx.lineWidth=2.2;ctx.stroke();ctx.strokeStyle='#d58b12';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(0,0,6,11,0,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle='#a7660c';ctx.font='900 12px system-ui';ctx.textAlign='center';ctx.fillText('C',0,4);
+  ctx.fillStyle='#fffbd4';ctx.beginPath();ctx.arc(-4,-10,2,0,Math.PI*2);ctx.fill();ctx.restore();
+}
+function drawObjects(){
+  const ordered=[...objects].sort((a,b)=>a.z-b.z);
+  // Trens atrás; obstáculos no teto são desenhados por cima do vagão correspondente.
+  for(const o of ordered)if(o.kind==='train')drawTrain(o);
+  for(const o of ordered){
+    if(o.kind!=='roofBarrier'&&o.kind!=='roofGate')continue;
+    const z=clamp(o.z,0,1.08),scale=.18+z*.92,x=laneX(o.lane,Math.min(1,z));
+    const roofY=yAt(Math.min(1,z))-166*scale*1.19;
+    if(o.kind==='roofBarrier')drawBarrier(o,x,roofY,scale);else drawGate(o,x,roofY,scale);
+    if(z>.40&&z<1.08)drawActionCue(o.kind,x,roofY,scale);
+  }
+  for(const o of ordered){
+    if(o.kind==='train'||o.kind==='roofBarrier'||o.kind==='roofGate')continue;
+    const z=clamp(o.z,0,1.08),scale=.18+z*.92,x=laneX(o.lane,Math.min(1,z)),y=yAt(Math.min(1,z));
+    if(o.kind==='barrier')drawBarrier(o,x,y,scale);
+    else if(o.kind==='gate')drawGate(o,x,y,scale);
+    else if(o.kind==='coin'&&!noCoin)drawCoins(o,x,y-18*scale,scale);
+    if((o.kind==='barrier'||o.kind==='gate')&&z>.40&&z<1.08)drawActionCue(o.kind,x,y,scale);
+  }
+}
+function trainRoofLift(train){
+  const z=clamp(train.z,0,1),scale=.18+z*.92;
+  const roofY=yAt(z)-166*scale*1.19;
+  // Ajusta os pés do personagem para ficarem apoiados no teto desenhado.
+  return Math.max(70,663-(roofY-70));
+}
+function drawRunner(){
+  const skin=CHARACTERS[selectedCharacterIndex];
+  const airborne=jump>18;
+  const x=laneX(visualLane,1),bob=(slide>0||airborne)?0:Math.abs(Math.sin(anim*18))*3.5;
+  const roofBob=rideTrain?Math.sin(anim*8)*.8:0;
+  const verticalOffset=rideTrain?trainRoofLift(rideTrain)+jump:jump;
+  const shadowScale=1-clamp(jump/230,0,.58);
+  const landingAmount=landSquash>0?landSquash/.16:0;
+  const landingScaleX=1+landingAmount*.08,landingScaleY=1-landingAmount*.12;
+  ctx.save();ctx.globalAlpha=.32*(1-clamp(jump/260,0,.8));ctx.fillStyle='#06111b';ctx.beginPath();ctx.ellipse(x,707-(rideTrain?trainRoofLift(rideTrain):0),38*shadowScale,11*shadowScale,0,0,Math.PI*2);ctx.fill();ctx.restore();
+  ctx.save();ctx.translate(x,663-verticalOffset-bob-roofBob);ctx.rotate(playerTilt+(airborne?-.035:0));ctx.scale(1.34*landingScaleX,1.34*landingScaleY);
+  if(slide>0){
+    // Silhueta baixa e compacta; as cores seguem a skin selecionada.
+    ctx.translate(0,13);ctx.scale(1.06,.76);
+    const pulse=Math.sin(slidePhase*15)*2;ctx.rotate(-.12);
+    rounded(-28,9,56,25,12,skin.packDark);rounded(-20,4,40,22,10,skin.coatMid);rounded(-13,-7,26,22,9,skin.skin);
+    rounded(-30,29,30,9,5,skin.shoes);rounded(1,29,30,9,5,skin.shoes);
+    rounded(-23,7+pulse,11,26,5,skin.pants);rounded(12,7-pulse,11,26,5,skin.pants);
+  }else{
+    const runRate=18+speed*5,swing=airborne?0:Math.sin(anim*runRate),legSwing=swing*12,armSwing=swing*15;
+    // Pernas e calçados personalizados por personagem.
+    ctx.lineCap='round';ctx.strokeStyle=skin.pants;ctx.lineWidth=11;ctx.beginPath();
+    if(airborne){ctx.moveTo(-8,31);ctx.lineTo(-20,43);ctx.lineTo(-12,52);ctx.moveTo(8,31);ctx.lineTo(20,43);ctx.lineTo(12,52);}
+    else{ctx.moveTo(-8,31);ctx.lineTo(-13+legSwing*.45,47);ctx.lineTo(-17+legSwing,61);ctx.moveTo(8,31);ctx.lineTo(13-legSwing*.45,47);ctx.lineTo(17-legSwing,61);}
+    ctx.stroke();
+    if(airborne){rounded(-26,47,24,12,6,skin.shoes);rounded(2,47,24,12,6,skin.shoes);}
+    else{rounded(-28+legSwing,57,24,12,6,skin.shoes);rounded(4-legSwing,57,24,12,6,skin.shoes);}
+    ctx.fillStyle=skin.accent;ctx.fillRect(airborne?-23:-25+legSwing,airborne?55:65,18,3);ctx.fillRect(airborne?5:7-legSwing,airborne?55:65,18,3);
+    // Braços com tom de pele individual.
+    ctx.strokeStyle=skin.skin;ctx.lineWidth=9;ctx.beginPath();
+    if(airborne){ctx.moveTo(-17,-8);ctx.lineTo(-27,-23);ctx.lineTo(-33,-31);ctx.moveTo(17,-8);ctx.lineTo(27,-23);ctx.lineTo(33,-31);}
+    else{ctx.moveTo(-17,-8);ctx.lineTo(-25-armSwing*.45,8);ctx.lineTo(-29-armSwing,20);ctx.moveTo(17,-8);ctx.lineTo(25+armSwing*.45,8);ctx.lineTo(29+armSwing,20);}
+    ctx.stroke();
+    // Casaco, capuz e detalhes exclusivos de cor.
+    const jacket=ctx.createLinearGradient(-20,-10,20,48);jacket.addColorStop(0,skin.coat);jacket.addColorStop(.55,skin.coatMid);jacket.addColorStop(1,skin.coatDark);
+    rounded(-20,-11,40,53,12,jacket);rounded(-12,-13,24,15,8,skin.coatDark);
+    ctx.strokeStyle=skin.accent;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-3);ctx.lineTo(0,37);ctx.moveTo(-13,16);ctx.lineTo(13,16);ctx.stroke();
+    // Mochila e bolso acompanham a paleta do personagem.
+    rounded(-24,-2,10,34,5,skin.packDark);rounded(14,-2,10,34,5,skin.packDark);
+    const pack=ctx.createLinearGradient(-10,0,10,30);pack.addColorStop(0,skin.pack);pack.addColorStop(1,skin.packDark);rounded(-11,3,22,29,7,pack);rounded(-7,12,14,11,4,skin.packAccent);
+    ctx.strokeStyle=skin.accent;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-7,7);ctx.lineTo(7,7);ctx.stroke();
+    // Cabeça, cabelo e acessório variam de personagem para personagem.
+    rounded(-13,-43,26,29,10,skin.skin);
+    if(skin.hairStyle==='curly'){
+      // Caio: cabelo ruivo cacheado, com volume e cachos visíveis por trás.
+      rounded(-16,-51,32,20,10,skin.hair);
+      const curls=[[-13,-47,6],[-6,-52,6],[2,-53,6],[10,-49,6],[-16,-40,5],[15,-40,5],[-8,-43,5],[5,-44,5]];
+      for(const [cx,cy,r] of curls){ctx.fillStyle=skin.hair;ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();}
+      ctx.strokeStyle='#e18a5c';ctx.globalAlpha=.62;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(-6,-51,2.4,.2,2.5);ctx.arc(8,-49,2.2,.1,2.3);ctx.stroke();ctx.globalAlpha=1;
+    }else if(skin.hairStyle==='wavy'){
+      // Heitor: cabelo castanho-escuro levemente ondulado, sem boné.
+      rounded(-15,-50,30,18,9,skin.hair);
+      ctx.fillStyle=skin.hair;ctx.beginPath();ctx.moveTo(-15,-42);ctx.quadraticCurveTo(-19,-52,-10,-54);ctx.quadraticCurveTo(-4,-58,1,-52);ctx.quadraticCurveTo(8,-57,13,-50);ctx.quadraticCurveTo(19,-47,14,-38);ctx.lineTo(11,-35);ctx.quadraticCurveTo(7,-42,4,-39);ctx.quadraticCurveTo(0,-35,-4,-40);ctx.quadraticCurveTo(-9,-35,-12,-39);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='#795b48';ctx.globalAlpha=.55;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(-9,-49);ctx.quadraticCurveTo(-5,-53,-1,-49);ctx.moveTo(1,-50);ctx.quadraticCurveTo(6,-54,10,-49);ctx.stroke();ctx.globalAlpha=1;
+      rounded(-15,-40,5,11,3,skin.hair);rounded(10,-40,5,9,3,skin.hair);
+    }else if(skin.hairStyle==='pony'){
+      rounded(8,-42,12,20,6,skin.hair);rounded(12,-27,8,17,4,skin.hair);
+      rounded(-15,-48,30,11,6,skin.hair);rounded(-17,-39,34,6,4,skin.capBand);
+    }else if(skin.hairStyle==='beanie'){
+      rounded(-15,-48,30,16,7,skin.cap);rounded(-16,-36,32,5,3,skin.capBand);
+      ctx.fillStyle=skin.accent;ctx.beginPath();ctx.arc(0,-48,3,0,Math.PI*2);ctx.fill();
+    }else if(skin.hairStyle==='hood'){
+      rounded(-18,-48,36,24,12,skin.coatDark);rounded(-13,-43,26,11,5,skin.cap);
+    }else if(skin.hairStyle==='spiky'){
+      rounded(-14,-49,28,14,6,skin.hair);
+      for(let j=-1;j<=1;j++){poly([[j*8-5,-44],[j*8,-55],[j*8+6,-44]],skin.hair);}
+      rounded(-17,-39,34,6,4,skin.capBand);
+    }else{
+      rounded(-15,-47,30,12,6,skin.cap);rounded(-17,-39,34,7,4,skin.capBand);
+    }
+    ctx.fillStyle=skin.accent;ctx.beginPath();ctx.arc(0,-31,2,0,Math.PI*2);ctx.fill();
+  }
+  // Selo visual de administrador acima da cabeça do corredor, incluindo ao pular/agachar.
+  if(isAdmin){
+    ctx.save();
+    const badgeY=slide>0?-54:-105;
+    const crownY=slide>0?-30:-75;
+    ctx.shadowColor='#f6cf55';ctx.shadowBlur=12;
+    rounded(-25,badgeY-8,50,15,7,'rgba(20,24,35,.94)');
+    ctx.shadowBlur=0;ctx.strokeStyle='#f7d66b';ctx.lineWidth=1.4;ctx.strokeRect(-24.3,badgeY-7.3,48.6,13.6);
+    ctx.fillStyle='#ffe88c';ctx.font='1000 8px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('ADMIN',0,badgeY);
+    const crown=ctx.createLinearGradient(0,crownY-11,0,crownY+2);crown.addColorStop(0,'#fff5a6');crown.addColorStop(.48,'#ffd447');crown.addColorStop(1,'#c88618');
+    ctx.fillStyle=crown;ctx.strokeStyle='#8f5d12';ctx.lineWidth=1.2;ctx.beginPath();
+    ctx.moveTo(-15,crownY+3);ctx.lineTo(-18,crownY-10);ctx.lineTo(-8,crownY-4);ctx.lineTo(0,crownY-15);ctx.lineTo(8,crownY-4);ctx.lineTo(18,crownY-10);ctx.lineTo(15,crownY+3);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle='#fff4b7';ctx.fillRect(-13,crownY+4,26,3);
+    ctx.fillStyle='#fff8ca';ctx.beginPath();ctx.arc(0,crownY-11,2,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawScene(){
+  ctx.clearRect(0,0,W,H);
+  // A câmera chase acompanha o corredor com atraso suave, inclinação e balanço leves.
+  // A interface fica fora desta transformação para permanecer estável na tela.
+  ctx.save();ctx.translate(W/2,H/2);ctx.rotate(cameraRoll);ctx.translate(-W/2-cameraX,-H/2+cameraBob);
+  drawSky();drawTrack();drawObjects();drawRunner();
+  // Vinheta discreta e linhas de velocidade nas laterais para reforçar a corrida em perseguição.
+  const vignette=ctx.createLinearGradient(0,0,W,0);vignette.addColorStop(0,'rgba(4,14,25,.24)');vignette.addColorStop(.18,'rgba(4,14,25,0)');vignette.addColorStop(.82,'rgba(4,14,25,0)');vignette.addColorStop(1,'rgba(4,14,25,.24)');ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);
+  // Sem riscos de velocidade piscando: a pista permanece visualmente estável.
+  ctx.restore();
+  // Moldura/HUD do mundo fixos na tela, como em um jogo mobile.
+  rounded(12,13,154,35,11,'rgba(9,26,44,.82)');ctx.strokeStyle='rgba(255,255,255,.22)';ctx.lineWidth=1;ctx.strokeRect(12,13,154,35);
+  ctx.fillStyle='#fff';ctx.font='900 13px system-ui';ctx.textAlign='left';ctx.fillText(noCoin?'NO COIN RUN':'SUBWAY RUN',24,35);
+  if(rideTrain&&state==='running'){rounded(292,13,176,35,11,'rgba(9,26,44,.86)');ctx.fillStyle='#ffe36a';ctx.font='900 12px system-ui';ctx.textAlign='center';ctx.fillText('🚆 NO TETO DO TREM',380,35);}
+  if(state!=='running')drawOverlay();
+}
+function drawOverlay(){ctx.fillStyle='#061321b8';ctx.fillRect(0,0,W,H);rounded(28,270,424,250,22,'#142941f2');ctx.strokeStyle='#8da7bf';ctx.lineWidth=2;ctx.stroke();ctx.textAlign='center';ctx.fillStyle='#ffdf48';ctx.font='1000 34px system-ui';let title=state==='ready'?'SUBWAY RUN':state==='paused'?'PAUSADO':(finishKind==='coin'?'TEMPO CONGELADO':'FIM DE JOGO');ctx.fillText(title,240,325);ctx.fillStyle='#fff';ctx.font='bold 17px system-ui';if(state==='ready'){ctx.fillText(noCoin?'DESAFIO NO COIN':'MODO NORMAL',240,365);ctx.font='14px system-ui';ctx.fillText(noCoin?'Passe pelos trilhos sem pegar moedas.':'Desvie dos trens e colete moedas.',240,398);ctx.fillText('Use as setas para trocar de pista.',240,425);ctx.fillText('Barreira amarela: PULE  •  Placa: PULE por cima ou DESLIZE por baixo.',240,449);ctx.fillText('Pule quando o trem chegar para subir no teto e desvie dos obstáculos dos vagões!',240,473)}else if(state==='paused'){ctx.fillText('Sua corrida está pausada.',240,390)}else{ctx.fillText('Tempo final: '+fmt(runTime),240,380);ctx.fillText('Distância: '+Math.floor(distance)+' m',240,410);ctx.font='14px system-ui';ctx.fillText(endReason|| (noCoin?'Tente bater seu recorde NO COIN!':'Boa corrida! Tente novamente.'),240,448)}ctx.fillStyle='#b8cadd';ctx.font='12px system-ui';ctx.fillText(state==='ready'?'Mude de pista para descer do trem.':'Clique em JOGAR para tentar novamente',240,503)}
+let lastSpawnLane=1;
+function spawnWave(){
+  // Mantém uma rota livre e nunca coloca dois trens simultaneamente na tela.
+  const choices=[0,1,2].filter(l=>l!==lastSpawnLane);
+  const blocked=choices[Math.floor(Math.random()*choices.length)];lastSpawnLane=blocked;
+  const trainOnScreen=objects.some(o=>o.kind==='train');
+  const r=Math.random();let kind=(r<.27&&!trainOnScreen&&trainCooldown<=0)?'train':(r<.70?'barrier':'gate');
+  if(kind==='train'&&(trainOnScreen||trainCooldown>0))kind=Math.random()<.5?'barrier':'gate';
+  if(kind==='train'){
+    const train={kind:'train',lane:blocked,z:.035};
+    objects.push(train);
+    if(Math.random()<.82){
+      const carOffset=(2+Math.floor(Math.random()*2))*.155;
+      const roofKind=Math.random()<.58?'roofBarrier':'roofGate';
+      objects.push({kind:roofKind,lane:blocked,z:train.z-carOffset,trainRef:train,passed:false});
+    }
+  }else{
+    objects.push({kind,lane:blocked,z:.02});
+  }
+  if(!noCoin){
+    // Fileiras de moedas seguem uma pista segura, formando um caminho para o jogador.
+    const safe=[0,1,2].filter(l=>l!==blocked);
+    const coinLane=safe[Math.floor(Math.random()*safe.length)];
+    const count=4+Math.floor(Math.random()*3);
+    for(let i=0;i<count;i++)objects.push({kind:'coin',lane:coinLane,z:.015+i*.082,phase:i});
+    if(Math.random()<.35){const other=safe.find(l=>l!==coinLane);objects.push({kind:'coin',lane:other,z:.22+Math.random()*.08})}
+  }
+}
+function start(){lane=1;visualLane=1;laneFrom=1;laneChangeTime=LANE_CHANGE_DURATION;laneVelocity=0;playerTilt=0;cameraX=0;cameraRoll=0;cameraBob=0;rideTrain=null;jump=0;jumpV=0;jumpBuffer=0;slide=0;slidePhase=0;landSquash=0;objects=[];runTime=0;distance=0;speed=.36;spawnClock=0;trainCooldown=0;coins=0;lastSpawnLane=1;endReason='';finishKind='';state='running';startBtn.textContent='↻ RECOMEÇAR';pauseBtn.disabled=false;pauseBtn.textContent='Ⅱ PAUSAR';last=performance.now();updateHud();}
+function pause(){if(state==='running'){state='paused';pauseBtn.textContent='▶ CONTINUAR';}else if(state==='paused'){state='running';pauseBtn.textContent='Ⅱ PAUSAR';last=performance.now();requestAnimationFrame(loop)}}
+function endGame(reason='Você bateu em um obstáculo!',kind='collision'){if(state!=='running')return;endReason=reason;finishKind=kind;state='over';if(runTime>best){best=runTime;localStorage.setItem(noCoin?'subwayRunBestNoCoin':'subwayRunBestNormal',String(best))}pauseBtn.disabled=true;updateHud();updateCharacterCatalogState();saveRunRecord()}
+function leaveTrain(){
+  if(!rideTrain)return;
+  const train=rideTrain;
+  train.playerExited=true;
+  if(jump<=0){jump=trainRoofLift(train);jumpV=0;}
+  rideTrain=null;
+}
+function move(d){
+  if(state!=='running')return;
+  const next=clamp(lane+d,0,2);
+  if(next!==lane){
+    if(rideTrain)leaveTrain();
+    // Uma transição curta com easing substitui a mola lenta: o comando responde
+    // imediatamente e ainda permite corrigir a direção no meio da troca de pista.
+    laneFrom=visualLane;
+    lane=next;
+    laneChangeTime=0;
+  }
+}
+function doJump(){
+  if(state!=='running')return;
+  // Pular cancela o deslize atual, como em runners de faixa, e usa um buffer curto
+  // para que o toque perto da aterrissagem não seja perdido.
+  slide=0;
+  jumpBuffer=JUMP_BUFFER_TIME;
+}
+function doSlide(){
+  if(state!=='running')return;
+  // Deslize curto e imediato. No ar, o comando para baixo acelera a descida.
+  if(jump>24)jumpV=Math.min(jumpV,-1500);
+  slide=Math.max(slide,SLIDE_DURATION);
+  jumpBuffer=0;
+  slidePhase=0;
+}
+// Calcula a altura real necessária para os pés passarem acima da barreira.
+// Isso evita mortes quando o personagem já está visualmente sobre o obstáculo.
+function obstacleBaseY(o,onRoof=false){
+  const z=PLAYER_Z,scale=.18+z*.92;
+  return onRoof&&o.trainRef?yAt(z)-166*scale*1.19:yAt(z);
+}
+function playerFeetY(onRoof=false,o=null){
+  return onRoof&&o&&o.trainRef
+    ?663-trainRoofLift(o.trainRef)+69*1.34
+    :663+69*1.34;
+}
+function barrierJumpClearance(o,onRoof=false){
+  const z=PLAYER_Z,scale=.18+z*.92;
+  const barrierTopY=obstacleBaseY(o,onRoof)-66*scale*.94;
+  return Math.max(0,playerFeetY(onRoof,o)-barrierTopY)+2;
+}
+// A placa suspensa também pode ser vencida com um salto alto o bastante
+// para passar por cima de toda a estrutura, não apenas por baixo dela.
+function gateJumpClearance(o,onRoof=false){
+  const z=PLAYER_Z,scale=.18+z*.92;
+  const gateTopY=obstacleBaseY(o,onRoof)-108*scale*1.01;
+  // Margem pequena deixa o salto justo sem exigir um ápice perfeito.
+  return Math.max(0,playerFeetY(onRoof,o)-gateTopY-12);
+}
+function hasClearedBarrier(o,onRoof=false){return jump>=barrierJumpClearance(o,onRoof);}
+function hasJumpedOverGate(o,onRoof=false){return jump>=gateJumpClearance(o,onRoof);}
+function loop(now){if(state!=='running'){drawScene();return}const dt=Math.min((now-last)/1000,.034);last=now;anim+=dt;worldTime+=dt;runTime+=dt;distance+=speed*dt*12;speed=Math.min(.86,speed+dt*.006);spawnClock+=dt;trainCooldown=Math.max(0,trainCooldown-dt);jumpBuffer=Math.max(0,jumpBuffer-dt);
+  if(jumpBuffer>0&&jump<=0&&jumpV<=0&&slide<=0){jumpV=JUMP_VELOCITY;jumpBuffer=0;}
+  // Troca de faixa com easing cúbico: rápida no início, suave ao encaixar na pista.
+  const previousVisualLane=visualLane;
+  if(laneChangeTime<LANE_CHANGE_DURATION){
+    laneChangeTime=Math.min(LANE_CHANGE_DURATION,laneChangeTime+dt);
+    const t=laneChangeTime/LANE_CHANGE_DURATION;
+    const eased=1-Math.pow(1-t,3);
+    visualLane=laneFrom+(lane-laneFrom)*eased;
+    if(laneChangeTime>=LANE_CHANGE_DURATION)visualLane=lane;
+  }else visualLane=lane;
+  laneVelocity=dt>0?(visualLane-previousVisualLane)/dt:0;
+  const targetTilt=clamp(laneVelocity*.017,-.12,.12);
+  playerTilt+=(targetTilt-playerTilt)*Math.min(1,dt*16);
+  // Chase cam em terceira pessoa: a câmera acompanha a faixa com atraso suave,
+  // mas mantém o horizonte nivelado e quase sem balanço para não causar tontura.
+  const cameraTargetX=(laneX(visualLane,1)-W/2)*CAMERA_FOLLOW;
+  const cameraGap=cameraTargetX-cameraX;
+  cameraX+=cameraGap*(1-Math.exp(-CAMERA_SMOOTH*dt));
+  cameraRoll*=Math.max(0,1-dt*10);
+  cameraBob+=(0-cameraBob)*Math.min(1,dt*8);
+  if(spawnClock>Math.max(.82,1.48-(speed-.36)*1.0)){spawnWave();spawnClock=0}
+  if(jump>0||jumpV>0){
+    jump+=jumpV*dt;
+    jumpV-=JUMP_GRAVITY*dt;
+    if(jump<=0){jump=0;jumpV=0;landSquash=.16;}
+  }
+  if(slide>0){slide=Math.max(0,slide-dt);slidePhase+=dt}
+  landSquash=Math.max(0,landSquash-dt);
+  for(const o of objects){o.prevZ=o.z;o.z+=speed*dt;}
+  for(let i=objects.length-1;i>=0;i--){
+    const o=objects[i],inLane=Math.abs(visualLane-o.lane)<.39;
+    if(o.kind==='roofBarrier'||o.kind==='roofGate'){
+      // A colisão é avaliada exatamente quando o obstáculo cruza o plano do jogador,
+      // não vários frames antes. A altura do pulo é comparada com o topo da barreira.
+      if(!o.passed&&o.prevZ<PLAYER_Z&&o.z>=PLAYER_Z){
+        o.passed=true;
+        if(rideTrain===o.trainRef&&inLane){
+          const cleared=o.kind==='roofBarrier'?hasClearedBarrier(o,true):((slide>.12&&jump<40)||hasJumpedOverGate(o,true));
+          if(!cleared){endGame(o.kind==='roofBarrier'?'Você encostou na barreira do teto!':'Você encostou na placa do teto!');break;}
+        }
+        // Depois de cruzar o corredor, o obstáculo ficou para trás.
+        objects.splice(i,1);
+        continue;
+      }
+      if(o.z>1.14)objects.splice(i,1);
+      continue;
+    }
+    if(o.kind==='train'){
+      // A colisão de subida acontece somente quando a frente do trem cruza o
+      // plano do jogador. Antes disso, o trem está se aproximando e ainda há
+      // tempo para iniciar o salto — não deve matar por tocar na hitbox ampla.
+      if(rideTrain===o){
+        // O jogador permanece no teto até o último vagão passar ou até trocar de pista.
+        if(lane!==o.lane||o.z-TRAIN_LENGTH>PLAYER_Z+.10){leaveTrain();}
+        else{continue;}
+      }
+      if(o.playerExited){
+        if(o.z-TRAIN_LENGTH>1.14){objects.splice(i,1);trainCooldown=1.15;}
+        continue;
+      }
+      const frontCrossed=!o.boardChecked&&o.prevZ<PLAYER_Z&&o.z>=PLAYER_Z;
+      if(inLane&&frontCrossed){
+        o.boardChecked=true;
+        // Janela de subida mais generosa: aceita o salto já em andamento ou
+        // um comando recém-disparado (velocidade vertical positiva).
+        const jumping=jump>=38||jumpV>250;
+        if(jumping){
+          rideTrain=o;
+          jump=0;jumpV=0;jumpBuffer=0;slide=0;
+          continue;
+        }
+        endGame('O trem chegou! Pule quando a frente estiver perto para subir no teto.');
+        break;
+      }
+      if(o.z-TRAIN_LENGTH>1.14){
+        if(rideTrain===o)leaveTrain();
+        objects.splice(i,1);trainCooldown=1.15;
+      }
+      continue;
+    }
+    // Moedas usam uma hitbox vertical real: só são coletadas quando o corredor
+    // cruza o plano da moeda estando no chão. Se passar por cima durante o pulo,
+    // a moeda é considerada perdida e nunca é coletada ao aterrissar depois.
+    if(o.kind==='coin'){
+      if(!o.passedPlayer&&o.z>=PLAYER_Z){
+        // Marca a passagem uma única vez para impedir coleta atrasada ao aterrissar.
+        o.passedPlayer=true;
+        const grounded=!rideTrain&&jump<=1&&jumpV<=0;
+        if(inLane&&!noCoin&&grounded){
+          coins++;
+          objects.splice(i,1);
+          endGame('Você pegou uma moeda! O cronômetro foi congelado.','coin');
+          break;
+        }
+      }
+      if(o.z>1.14)objects.splice(i,1);
+      continue;
+    }
+    if(o.kind==='barrier'||o.kind==='gate'){
+      // Só há contato quando o obstáculo chega à posição do corredor.
+      // Se os pés já passaram acima da barreira, ela não causa colisão.
+      if(!o.passed&&o.prevZ<PLAYER_Z&&o.z>=PLAYER_Z){
+        o.passed=true;
+        if(inLane){
+          const cleared=o.kind==='barrier'?hasClearedBarrier(o,false):((slide>.12&&jump<40)||hasJumpedOverGate(o,false));
+          if(!cleared){
+            endGame(o.kind==='barrier'?'Você encostou na barreira!':'Você encostou na placa!');
+            break;
+          }
+        }
+        // Remove o obstáculo imediatamente após passar por ele sem contato.
+        objects.splice(i,1);
+        continue;
+      }
+      if(o.z>1.14)objects.splice(i,1);
+    }else if(o.z>1.14)objects.splice(i,1);
+  }
+  updateHud();drawScene();if(state==='running')requestAnimationFrame(loop)}
+function key(e){if(e.target&&(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.target.isContentEditable))return;const k=e.key.toLowerCase();if(['arrowleft','arrowright','arrowup','arrowdown',' ','a','d','w','s'].includes(k))e.preventDefault();if(e.repeat)return;if(k==='arrowleft'||k==='a')move(-1);else if(k==='arrowright'||k==='d')move(1);else if(k==='arrowup'||k==='w'||k===' ')doJump();else if(k==='arrowdown'||k==='s')doSlide();else if(k==='escape')pause()}
+canvas.addEventListener('pointerdown',e=>{if(e.button!==undefined&&e.button!==0)return;swipeStart={x:e.clientX,y:e.clientY};if(canvas.setPointerCapture)canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointerup',e=>{if(!swipeStart)return;const dx=e.clientX-swipeStart.x,dy=e.clientY-swipeStart.y;const rect=canvas.getBoundingClientRect();const threshold=Math.max(20,Math.min(rect.width,rect.height)*.035);if(Math.max(Math.abs(dx),Math.abs(dy))<threshold){const x=(e.clientX-rect.left)/rect.width;if(x<.30)move(-1);else if(x>.70)move(1);else doJump()}else if(Math.abs(dx)>Math.abs(dy)*1.08){move(dx>0?1:-1)}else if(dy<-threshold)doJump();else if(dy>threshold)doSlide();swipeStart=null});
+canvas.addEventListener('pointercancel',()=>{swipeStart=null});window.addEventListener('keydown',key);
+// Os botões de ação disparam no pointerdown para responder no primeiro toque.
+let lastJumpPointerAt=0,lastSlidePointerAt=0;
+jumpBtn.addEventListener('pointerdown',e=>{if(e.button!==undefined&&e.button!==0)return;e.preventDefault();lastJumpPointerAt=performance.now();doJump()});
+jumpBtn.addEventListener('click',()=>{if(performance.now()-lastJumpPointerAt>500)doJump()});
+slideBtn.addEventListener('pointerdown',e=>{if(e.button!==undefined&&e.button!==0)return;e.preventDefault();lastSlidePointerAt=performance.now();doSlide()});
+// Mantém acessibilidade por teclado/ativação programática sem executar duas vezes após toque.
+slideBtn.addEventListener('click',()=>{if(performance.now()-lastSlidePointerAt>500)doSlide()});startBtn.addEventListener('click',()=>{start();updateCharacterCatalogState();drawScene();requestAnimationFrame(loop)});pauseBtn.addEventListener('click',pause);modeBtn.addEventListener('click',()=>{if(state==='running'||state==='paused')return;noCoin=!noCoin;setMode();best=Number(localStorage.getItem(noCoin?'subwayRunBestNoCoin':'subwayRunBestNormal')||0);coins=0;updateHud();drawScene()});
+catalogToggle.addEventListener('click',()=>{const hidden=characterGrid.hidden;characterGrid.hidden=!hidden;catalogToggle.textContent=hidden?'RECOLHER':'MOSTRAR';});
+adminAccessBtn.addEventListener('click',toggleAdminAccess);
+adminLoginSubmit.addEventListener('click',submitAdminLogin);
+adminLoginForm.addEventListener('submit',submitAdminLogin);
+adminCodeInput.addEventListener('keydown',e=>{if(e.key==='Enter'){submitAdminLogin(e);}});
+adminLoginCancel.addEventListener('click',closeAdminLogin);
+adminLoginModal.addEventListener('click',e=>{if(e.target===adminLoginModal)closeAdminLogin();});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!adminLoginModal.hidden)closeAdminLogin();});
+rankSaveName.addEventListener('click',e=>{e.preventDefault();savePlayerNickname();});rankPlayerName.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();savePlayerNickname();}});rankPlayerName.addEventListener('change',savePlayerNickname);rankNormalTab.addEventListener('click',()=>setRankingMode('NORMAL'));rankNoCoinTab.addEventListener('click',()=>setRankingMode('NO COIN'));
+setMode();renderCharacterCatalog();updateHud();refreshRanking();drawScene();
+// Atualiza o placar automaticamente a cada 15 segundos quando o jogo está aberto.
+setInterval(()=>{if(document.visibilityState==='visible')refreshRanking();},15000);
+})();
+</script>
+</body>
+</html>
