@@ -1,41 +1,179 @@
-<style id="map-return-style">
-#mapReturnButton{
-position:fixed;
-top:calc(12px + env(safe-area-inset-top));
-left:12px;
-z-index:2147483000;
-display:inline-flex;
-align-items:center;
-gap:7px;
-padding:11px 15px;
-border:1px solid rgba(255,255,255,.35);
-border-radius:999px;
-background:rgba(10,22,40,.88);
-color:#fff;
-font:700 14px system-ui,sans-serif;
-text-decoration:none;
-box-shadow:0 4px 18px rgba(0,0,0,.35);
-backdrop-filter:blur(8px);
--webkit-backdrop-filter:blur(8px);
-touch-action:manipulation;
-}
-#mapReturnButton:active{
-transform:scale(.97);
-}
-@media(max-width:600px){
-#mapReturnButton{
-top:calc(8px + env(safe-area-inset-top));
-left:8px;
-padding:10px 13px;
-font-size:13px;
-}
-}
-</style>
+function doGet(e) {
+  const p = e && e.parameter ? e.parameter : {};
+  let result;
 
-<a id="mapReturnButton"
-href="index.html"
-aria-label="Voltar para escolher outro mapa">
-↩️ Escolher mapa
-</a>
-</body>
-</html>
+  try {
+    const action = String(p.action || 'list');
+
+    if (action === 'visit') {
+      result = registerVisit_(p.visitorId);
+    } else if (action === 'save') {
+      result = saveRecord_(p);
+    } else {
+      result = listRecords_(p.mode);
+    }
+  } catch (err) {
+    result = {ok:false,error:String(err.message || err)};
+  }
+
+  return output_(result, p.callback);
+}
+
+function output_(data, callback) {
+  const json = JSON.stringify(data);
+  const cb = String(callback || '');
+
+  if (/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(cb)) {
+    return ContentService.createTextOutput(
+      cb + '(' + json + ');'
+    ).setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+
+  return ContentService.createTextOutput(json)
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function registerVisit_(visitorId) {
+  const id = String(visitorId || '');
+
+  if (!/^[A-Za-z0-9_-]{12,80}$/.test(id)) {
+    throw new Error('Identificador inválido.');
+  }
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const key = 'VISITOR_' + id;
+
+    let total = Math.max(
+      0,
+      Number(props.getProperty('VISITS_TOTAL')) || 0
+    );
+
+    let number = Number(props.getProperty(key)) || 0;
+
+    if (!number) {
+      total++;
+      number = total;
+
+      props.setProperty(key, String(number));
+      props.setProperty('VISITS_TOTAL', String(total));
+    }
+
+    return {
+      ok: true,
+      visits: total,
+      visitorNumber: number
+    };
+
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function listRecords_(mode) {
+  const props = PropertiesService.getScriptProperties();
+  let records = [];
+
+  try {
+    records = JSON.parse(
+      props.getProperty('RANK_RECORDS') || '[]'
+    );
+  } catch (e) {
+    records = [];
+  }
+
+  const wanted = String(mode || '').toUpperCase();
+
+  if (wanted === 'NORMAL' || wanted === 'NO COIN') {
+    records = records.filter(r => r.mode === wanted);
+  }
+
+  return {ok:true, records:records};
+}
+
+function saveRecord_(p) {
+  const name = String(p.name || 'Corredor')
+    .replace(/[<>\\\u0000-\u001f]/g, '')
+    .trim()
+    .slice(0,16) || 'Corredor';
+
+  const mode = String(p.mode || '').toUpperCase();
+
+  if (mode !== 'NORMAL' && mode !== 'NO COIN') {
+    throw new Error('Modo inválido.');
+  }
+
+  const timeSec = Number(p.timeSec);
+  const distance = Math.max(0, Math.floor(Number(p.distance) || 0));
+
+  if (!Number.isFinite(timeSec) || timeSec < 0 || timeSec > 86400) {
+    throw new Error('Tempo inválido.');
+  }
+
+  const entry = {
+    name:name,
+    mode:mode,
+    timeSec:Number(timeSec.toFixed(2)),
+    distance:distance,
+    coins:Math.max(0, Math.floor(Number(p.coins) || 0)),
+    character:String(p.character || 'Corredor').slice(0,24),
+    createdAt:Date.now()
+  };
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+
+  try {
+    const props = PropertiesService.getScriptProperties();
+    let records = [];
+
+    try {
+      records = JSON.parse(
+        props.getProperty('RANK_RECORDS') || '[]'
+      );
+    } catch (e) {
+      records = [];
+    }
+
+    const idx = records.findIndex(r =>
+      r.mode === mode &&
+      String(r.name).toLowerCase() === name.toLowerCase()
+    );
+
+    if (idx >= 0) {
+      const old = records[idx];
+
+      if (
+        entry.timeSec > Number(old.timeSec) ||
+        (
+          entry.timeSec === Number(old.timeSec) &&
+          entry.distance > Number(old.distance || 0)
+        )
+      ) {
+        records[idx] = entry;
+      }
+    } else {
+      records.push(entry);
+    }
+
+    records = records
+      .filter(r => r.mode === 'NORMAL' || r.mode === 'NO COIN')
+      .sort((a,b) =>
+        Number(b.timeSec) - Number(a.timeSec) ||
+        Number(b.distance || 0) - Number(a.distance || 0)
+      );
+
+    records = records.filter(r => r.mode === 'NORMAL').slice(0,12)
+      .concat(records.filter(r => r.mode === 'NO COIN').slice(0,12));
+
+    props.setProperty('RANK_RECORDS', JSON.stringify(records));
+
+    return {ok:true,saved:true};
+
+  } finally {
+    lock.releaseLock();
+  }
+}
