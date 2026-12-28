@@ -146,6 +146,65 @@ button:focus-visible{outline:3px solid #fff2a0;outline-offset:3px}
 .rank-profile button{min-width:112px;white-space:nowrap}
 @media(prefers-reduced-motion:reduce){.loading-screen{transition:none}.loading-progress{animation:none;width:100%}}
 
+
+/* Bloqueio robusto em celulares: fixa o body na posição exata ao pausar ou terminar. */
+html.gameplay-scroll-locked{height:100%!important;overflow:hidden!important;overscroll-behavior:none!important;}
+body.gameplay-scroll-locked{position:fixed!important;left:0!important;right:0!important;width:100%!important;overflow:hidden!important;overscroll-behavior:none!important;}
+html,body{overscroll-behavior-x:none;}
+/* RESPONSIVIDADE: celular, tablet e computador */
+html{width:100%;overflow-x:hidden;-webkit-text-size-adjust:100%}
+body{width:100%;min-width:0;overflow-x:hidden;padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+.app,.wrap{width:100%;min-width:0;max-width:560px;margin-left:auto;margin-right:auto}
+.stage{width:100%;max-width:100%;margin-inline:auto}
+canvas{width:100%;height:auto;max-width:100%;display:block}
+button,a,.play{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{min-height:42px}
+.action-controls button{min-width:0;flex:1}
+.catalog-grid,.hud{min-width:0}
+@media(max-width:600px){
+ body{padding-top:max(7px,env(safe-area-inset-top));padding-bottom:max(14px,env(safe-area-inset-bottom))}
+ .app{max-width:100%}
+ .header{align-items:center;gap:6px}
+ .logo{font-size:clamp(18px,5.5vw,24px)}
+ .hud{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ .stat{min-width:0;padding:7px 2px}
+ .stat label{font-size:clamp(7px,2vw,9px);letter-spacing:.4px}
+ .stat strong{font-size:clamp(14px,4vw,19px)}
+ .stage{border-width:2px;border-radius:15px}
+ .controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .controls button{min-width:0;width:100%;padding:10px 4px;font-size:clamp(10px,2.8vw,12px);white-space:normal}
+ .action-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .action-controls button{width:100%;min-height:50px;padding:12px 5px;font-size:clamp(12px,3.4vw,14px)}
+ .help{font-size:11px;padding:10px 8px}
+ .catalog,.leaderboard{padding:10px}
+ .rank-profile{flex-wrap:wrap}
+ .rank-profile input{min-width:0;max-width:100%}
+}
+@media(max-width:360px){
+ .hud{gap:4px}.stat label{font-size:7px}.stat strong{font-size:13px}
+ .header{flex-wrap:wrap}.header-right{max-width:48%}
+ .catalog-grid{grid-template-columns:1fr}
+}
+@media(min-width:700px){
+ body{min-height:100svh;align-items:flex-start;padding-top:22px;padding-bottom:30px}
+ .app{max-width:520px}
+ .stage{max-width:500px}
+ .controls button,.action-controls button{cursor:pointer}
+ .controls button:hover,.action-controls button:hover{filter:brightness(1.1)}
+}
+@media(orientation:landscape) and (max-height:520px) and (max-width:950px){
+ body{padding-top:6px;padding-bottom:8px}
+ .app{max-width:410px}
+ .header{margin-bottom:5px;padding:7px 9px}
+ .hud{margin:5px 0;gap:4px}
+ .stage{max-width: min(52vw, calc(100svh - 185px));}
+ .controls,.action-controls{margin:6px 0;gap:6px}
+ .action-controls button{min-height:40px;padding:7px}
+ .catalog,.leaderboard,.help{margin-top:7px}
+}
+
+.visit-counter{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:9999;padding:8px 12px;border:1px solid #8da9bf;border-radius:999px;background:#102338ed;color:#ffe36a;font-size:12px;font-weight:1000;box-shadow:0 4px 14px #0007;backdrop-filter:blur(8px);pointer-events:none;white-space:nowrap}
+@media(max-width:600px){.visit-counter{top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));font-size:11px;padding:7px 10px}}
 </style>
 </head>
 <body>
@@ -159,6 +218,7 @@ button:focus-visible{outline:3px solid #fff2a0;outline-offset:3px}
     <div class="loading-foot">CORRA · DESVIE · SUPERE SEU RECORDE</div>
   </div>
 </div>
+<div id="visitCounter" class="visit-counter" aria-live="polite">👁️ <span id="visitCount">…</span> visitas</div>
 <main class="app">
   <header class="header">
     <div class="logo">❄️ SUBWAY RUNN<small>MAPA NEVE · WINTER RUN</small></div>
@@ -178,7 +238,7 @@ button:focus-visible{outline:3px solid #fff2a0;outline-offset:3px}
     <div class="stat"><label>🪙 Moedas</label><strong id="coinCount">0</strong></div>
   </section>
   <div class="stage"><canvas id="game" width="480" height="800" aria-label="Subway Run, jogo de corrida em três pistas"></canvas></div>
-  <div class="controls"><button id="start">▶ JOGAR</button><button class="secondary" id="pause" disabled>Ⅱ PAUSAR</button><button class="secondary" id="modeBtn">ATIVAR: NO COIN</button></div>
+  <div class="controls"><button id="start">▶ JOGAR</button><button class="secondary" id="pause" disabled>Ⅱ PAUSAR</button><button class="secondary" id="modeBtn">ATIVAR: NO COIN</button><button class="secondary" id="musicBtn" type="button" aria-pressed="true">♫ SOM: LIGADO</button></div>
   <div class="action-controls"><button id="jumpBtn" class="jump-action" aria-label="Pular">⬆ PULAR</button><button id="slideBtn" class="slide-action" aria-label="Deslizar">⬇ DESLIZAR</button></div>
   <section class="catalog" aria-label="Catálogo de personagens">
     <div class="catalog-head">
@@ -197,7 +257,7 @@ button:focus-visible{outline:3px solid #fff2a0;outline-offset:3px}
       <label for="rankPlayerName">Seu apelido no ranking<input id="rankPlayerName" type="text" maxlength="16" autocomplete="nickname" placeholder="Ex.: Corredor123"></label>
       <button id="rankSaveName" type="button">SALVAR APELIDO</button>
     </div>
-    <div id="rankSaveFeedback" class="rank-save-feedback" aria-live="polite">Digite um apelido e salve. Seu recorde é registrado ao terminar a corrida.</div>
+    <div id="rankSaveFeedback" class="rank-save-feedback" aria-live="polite">Seu apelido automático será Corredor N. O recorde entra no ranking ao terminar a corrida.</div>
     <div class="rank-tabs" role="tablist" aria-label="Modo do ranking">
       <button id="rankNormalTab" class="active" type="button" role="tab" aria-selected="true">🪙 NORMAL</button>
       <button id="rankNoCoinTab" type="button" role="tab" aria-selected="false">🏁 NO COIN</button>
@@ -220,16 +280,17 @@ button:focus-visible{outline:3px solid #fff2a0;outline-offset:3px}
     </form>
   </div>
   <p class="help"><b>← →</b> ou <b>A / D</b>: trocar de pista com resposta rápida e transição suave · <b>↑ / ESPAÇO</b>: pular/subir no trem · <b>↓ / S</b>: deslizar<br>As barreiras baixas: PULE. Nas placas suspensas, você pode DESLIZAR por baixo ou PULAR por cima. No teto do trem, use os mesmos comandos e mude de pista para descer.<br>No celular: deslize para os lados, para cima ou para baixo, ou use os botões de ação.</p>
-  <div class="footer">Câmera de perseguição suave: horizonte nivelado e trilhos com movimento reduzido. Colete moedas no modo normal ou ative NO COIN.</div>
+  <div class="footer">Câmera de perseguição suave: horizonte nivelado e trilhos com movimento reduzido. MODO MOEDAS: colete moedas sem parar a corrida. NO COIN: as moedas aparecem; encostar em uma delas encerra a corrida.</div>
 </main>
 <script>
 (()=>{
 'use strict';
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 const timerEl=document.getElementById('timer'),bestEl=document.getElementById('best'),distanceEl=document.getElementById('distance'),coinEl=document.getElementById('coinCount');
-const startBtn=document.getElementById('start'),pauseBtn=document.getElementById('pause'),modeBtn=document.getElementById('modeBtn'),modeBadge=document.getElementById('modeBadge'),jumpBtn=document.getElementById('jumpBtn'),slideBtn=document.getElementById('slideBtn');
+const startBtn=document.getElementById('start'),pauseBtn=document.getElementById('pause'),modeBtn=document.getElementById('modeBtn'),modeBadge=document.getElementById('modeBadge'),jumpBtn=document.getElementById('jumpBtn'),slideBtn=document.getElementById('slideBtn'),musicBtn=document.getElementById('musicBtn');
 const characterGrid=document.getElementById('characterGrid'),catalogToggle=document.getElementById('catalogToggle'),catalogNote=document.getElementById('catalogNote'),adminAccessBtn=document.getElementById('adminAccessBtn');
 const adminStatusBadge=document.getElementById('adminStatus');
+const visitCountEl=document.getElementById('visitCount');
 const rankPlayerName=document.getElementById('rankPlayerName'),rankSaveName=document.getElementById('rankSaveName'),rankNormalTab=document.getElementById('rankNormalTab'),rankNoCoinTab=document.getElementById('rankNoCoinTab'),rankStatus=document.getElementById('rankStatus'),rankList=document.getElementById('rankList'),rankSaveFeedback=document.getElementById('rankSaveFeedback');
 const loadingScreen=document.getElementById('loadingScreen');
 const loadingStartedAt=performance.now();
@@ -255,23 +316,58 @@ const CHARACTERS=[
 const ADMIN_ACCESS_CODE='SUBWAY-ADMIN-2026'; // Código demonstrativo: altere antes de publicar. Acesso real exige autenticação no servidor.
 // Preencha com a URL do Web App do Google Apps Script para ativar o ranking compartilhado entre todos.
 const GLOBAL_RANKING_URL='https://script.google.com/macros/s/AKfycbzo78IvZtiWtCN2OaShLi1HDKILqjuY-iGKt6ocjomjQ6NqTTPxdmausJA6Jlhn1T1_mg/exec';
-let isAdmin=sessionStorage.getItem('subwayRunAdmin')==='true';
+let isAdmin=false;
+try{isAdmin=localStorage.getItem('subwayRunAdmin')==='true';}catch(storageError){isAdmin=false;}
 let pendingExclusiveIndex=null;
 const storedCharacter=Number(localStorage.getItem('subwayRunCharacter')||0);
 let selectedCharacterIndex=Number.isInteger(storedCharacter)&&storedCharacter>=0&&storedCharacter<CHARACTERS.length?storedCharacter:0;
 if(CHARACTERS[selectedCharacterIndex]?.exclusive&&!isAdmin){selectedCharacterIndex=0;localStorage.setItem('subwayRunCharacter','0');}
-const W=480,H=800,HORIZON=205,PLAYER_Z=.95,TRAIN_LENGTH=.62;
-let state='ready',noCoin=false,lane=1,visualLane=1,laneFrom=1,laneChangeTime=0,laneVelocity=0,jump=0,jumpV=0,jumpBuffer=0,slide=0,worldTime=0,runTime=0,distance=0,speed=.36,spawnClock=0,objects=[],last=0,anim=0,best=Number(localStorage.getItem('subwayRunBestNormal')||0),coins=0,playerTilt=0,slidePhase=0,trainCooldown=0,landSquash=0;
+const W=480,H=800,HORIZON=205,PLAYER_Z=.95,TRAIN_LENGTH=.24;
+let state='ready',noCoin=false,lane=1,visualLane=1,laneFrom=1,laneChangeTime=0,laneVelocity=0,jump=0,jumpV=0,jumpBuffer=0,slide=0,worldTime=0,runTime=0,distance=0,speed=.36,spawnClock=0,objects=[],last=0,anim=0,best=Number(localStorage.getItem('subwayRunBestNormal')||0),coins=0,playerTilt=0,slidePhase=0,trainCooldown=0,landSquash=0,reviveAvailable=false,reviveShield=0;
 // Câmera de perseguição: acompanha o corredor com atraso suave, balanço e inclinação discretos.
 let cameraX=0,cameraRoll=0,cameraBob=0;
 // Referência ao trem atual: permite subir no teto, correr pelo vagão e saltar/descer.
 let rideTrain=null;
 // Chase cam estável: segue o corredor sem inclinar a imagem nem balançar o horizonte.
-const CAMERA_FOLLOW=.46,CAMERA_SMOOTH=7.2;
-const LANE_CHANGE_DURATION=.17,JUMP_BUFFER_TIME=.16,JUMP_VELOCITY=960,JUMP_GRAVITY=2300,SLIDE_DURATION=.40;
+const CAMERA_FOLLOW=.36,CAMERA_SMOOTH=14.5;
+const LANE_CHANGE_DURATION=.15,JUMP_BUFFER_TIME=.18,JUMP_VELOCITY=1000,JUMP_GRAVITY=2500,SLIDE_DURATION=.56;
 let swipeStart=null,endReason='',finishKind='';
+let gameplayScrollIsLocked=false,gameplayLockedScrollY=0;
 const laneNames=[-1,0,1];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function setGameplayScrollLock(locked){
+  const root=document.documentElement,body=document.body;
+  if(!body)return;
+  // O modal administrativo também precisa manter a página parada.
+  const shouldLock=!!locked||(adminLoginModal&&!adminLoginModal.hidden);
+  if(shouldLock){
+    if(!gameplayScrollIsLocked){
+      gameplayLockedScrollY=window.scrollY||window.pageYOffset||0;
+      gameplayScrollIsLocked=true;
+    }
+    root.classList.add('gameplay-scroll-locked');
+    body.classList.add('gameplay-scroll-locked');
+    root.style.overflow='hidden';
+    body.style.position='fixed';
+    body.style.top=(-gameplayLockedScrollY)+'px';
+    body.style.left='0';
+    body.style.right='0';
+    body.style.width='100%';
+    body.style.overflow='hidden';
+  }else if(gameplayScrollIsLocked){
+    root.classList.remove('gameplay-scroll-locked');
+    body.classList.remove('gameplay-scroll-locked');
+    root.style.overflow='';
+    body.style.position='';
+    body.style.top='';
+    body.style.left='';
+    body.style.right='';
+    body.style.width='';
+    body.style.overflow='';
+    gameplayScrollIsLocked=false;
+    window.scrollTo(0,gameplayLockedScrollY);
+  }
+}
 const fmt=t=>{const m=Math.floor(t/60),s=(t%60);return String(m).padStart(2,'0')+':'+s.toFixed(1).padStart(4,'0')};
 let rankingMode='NORMAL';
 let rankingRefreshInFlight=false;
@@ -301,9 +397,33 @@ function rankingJsonp(params,timeoutMs=12000){
   });
 }
 const safeStorage=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key)||JSON.stringify(fallback))}catch(e){return fallback}};
+let assignedVisitorNumber=0;
 function currentPlayerName(){
-  const raw=String(rankPlayerName.value||'Corredor').replace(/[<>\\]/g,'').trim().slice(0,16);
-  return raw||'Corredor';
+  const raw=String(rankPlayerName.value||'').replace(/[<>\\]/g,'').trim().slice(0,16);
+  return raw||('Corredor '+(assignedVisitorNumber||1));
+}
+function visitorId(){
+  let id='';try{id=localStorage.getItem('subwayRunVisitorId')||'';}catch(e){}
+  if(!/^[a-zA-Z0-9_-]{12,80}$/.test(id)){
+    id='v_'+(window.crypto&&crypto.randomUUID?crypto.randomUUID().replace(/-/g,''):Date.now().toString(36)+Math.random().toString(36).slice(2));
+    try{localStorage.setItem('subwayRunVisitorId',id);}catch(e){}
+  }
+  return id;
+}
+async function registerVisitor(){
+  if(!GLOBAL_RANKING_URL)return;
+  try{
+    const data=await rankingJsonp({action:'visit',visitorId:visitorId()});
+    if(!data||!data.ok)throw new Error('Falha ao registrar visita');
+    assignedVisitorNumber=Number(data.visitorNumber)||1;
+    if(visitCountEl)visitCountEl.textContent=String(Number(data.visits)||0);
+    const savedName=safeStorage('subwayRunPlayerName','');if(rankPlayerName&&(!rankPlayerName.value||rankPlayerName.value==='Corredor'||rankPlayerName.value==='Corredor 1'&&!savedName))rankPlayerName.value=savedName||('Corredor '+assignedVisitorNumber);
+    if(rankSaveFeedback&&!safeStorage('subwayRunPlayerName',''))rankSaveFeedback.textContent='Seu nome automático é Corredor '+assignedVisitorNumber+'. Seu recorde será enviado ao ranking ao terminar a corrida.';
+  }catch(e){
+    if(visitCountEl)visitCountEl.textContent='—';
+    if(!assignedVisitorNumber){assignedVisitorNumber=1;}
+    if(rankPlayerName&&!rankPlayerName.value)rankPlayerName.value='Corredor '+assignedVisitorNumber;
+  }
 }
 function localRanking(){return safeStorage('subwayRunLocalRanking',[]).filter(r=>r&&typeof r.name==='string'&&Number.isFinite(Number(r.timeSec)));}
 function renderRankRows(records,source='local'){
@@ -323,7 +443,7 @@ function renderRankRows(records,source='local'){
 }
 async function refreshRanking(){
   if(rankingRefreshInFlight)return;
-  if(rankPlayerName&&!rankPlayerName.value)rankPlayerName.value=safeStorage('subwayRunPlayerName','Corredor');
+  if(rankPlayerName&&!rankPlayerName.value){const savedName=safeStorage('subwayRunPlayerName','');if(savedName)rankPlayerName.value=savedName;else if(assignedVisitorNumber)rankPlayerName.value='Corredor '+assignedVisitorNumber;}
   if(GLOBAL_RANKING_URL){
     rankingRefreshInFlight=true;
     rankStatus.textContent='Conectando ao ranking global…';
@@ -378,18 +498,18 @@ function saveRunRecord(){
 }
 function setRankingMode(mode){rankingMode=mode;rankNormalTab.classList.toggle('active',mode==='NORMAL');rankNoCoinTab.classList.toggle('active',mode==='NO COIN');rankNormalTab.setAttribute('aria-selected',String(mode==='NORMAL'));rankNoCoinTab.setAttribute('aria-selected',String(mode==='NO COIN'));refreshRanking();}
 function updateHud(){timerEl.textContent=fmt(runTime);bestEl.textContent=fmt(best);distanceEl.textContent=Math.floor(distance);coinEl.textContent=coins}
-function setMode(){modeBadge.textContent=noCoin?'🏁 NO COIN CHALLENGE':'🪙 MODO NORMAL';modeBtn.textContent=noCoin?'DESATIVAR: NO COIN':'ATIVAR: NO COIN'}
+function setMode(){modeBadge.textContent=noCoin?'🏁 NO COIN CHALLENGE':'🪙 MODO NORMAL';modeBtn.textContent=noCoin?'ATIVAR: MODO MOEDAS':'ATIVAR: NO COIN'}
 function openAdminLogin(targetIndex=null){
   pendingExclusiveIndex=(Number.isInteger(targetIndex)&&CHARACTERS[targetIndex]?.exclusive)?targetIndex:null;
   adminLoginError.textContent='';
   adminCodeInput.value='';
   adminLoginModal.hidden=false;
-  document.body.style.overflow='hidden';
+  setGameplayScrollLock(true);
   setTimeout(()=>adminCodeInput.focus(),30);
 }
 function closeAdminLogin(){
   adminLoginModal.hidden=true;
-  document.body.style.overflow='';
+  setGameplayScrollLock(state==='paused'||state==='over');
   pendingExclusiveIndex=null;
 }
 function requestAdminAccess(targetIndex=null){
@@ -399,7 +519,7 @@ function requestAdminAccess(targetIndex=null){
 }
 function toggleAdminAccess(){
   if(isAdmin){
-    isAdmin=false;sessionStorage.removeItem('subwayRunAdmin');
+    isAdmin=false;try{localStorage.removeItem('subwayRunAdmin');}catch(storageError){}
     if(CHARACTERS[selectedCharacterIndex]?.exclusive){selectedCharacterIndex=0;localStorage.setItem('subwayRunCharacter','0');}
   }else{openAdminLogin();}
   updateCharacterCatalogState();drawScene();
@@ -419,7 +539,7 @@ function submitAdminLogin(e){
     return false;
   }
   isAdmin=true;
-  try{sessionStorage.setItem('subwayRunAdmin','true');}catch(storageError){
+  try{localStorage.setItem('subwayRunAdmin','true');}catch(storageError){
     // O modo continua ativo nesta página mesmo se o navegador bloquear o armazenamento de sessão.
   }
   const requested=pendingExclusiveIndex;
@@ -482,6 +602,7 @@ function drawSky(){
   const sky=ctx.createLinearGradient(0,0,0,HORIZON+170);
   sky.addColorStop(0,'#102b4b');sky.addColorStop(.42,'#4e83a7');sky.addColorStop(.78,'#b9d9e8');sky.addColorStop(1,'#eef8ff');
   ctx.fillStyle=sky;ctx.fillRect(-100,-40,W+200,H+100);
+  const haze=ctx.createLinearGradient(0,HORIZON-55,0,HORIZON+105);haze.addColorStop(0,'rgba(225,244,255,0)');haze.addColorStop(.55,'rgba(225,244,255,.18)');haze.addColorStop(1,'rgba(225,244,255,0)');ctx.fillStyle=haze;ctx.fillRect(0,HORIZON-55,W,160);
   const glow=ctx.createRadialGradient(350,115,4,350,115,150);
   glow.addColorStop(0,'rgba(255,255,245,.95)');glow.addColorStop(.35,'rgba(205,235,255,.32)');glow.addColorStop(1,'rgba(205,235,255,0)');
   ctx.fillStyle=glow;ctx.fillRect(180,-20,300,300);
@@ -498,7 +619,7 @@ function drawSky(){
   }
   // Pinheiros nas laterais da ferrovia.
   for(let side=0;side<2;side++)for(let i=0;i<9;i++){
-    const z=((i/9+(distance*.035)%1)%1),y=yAt(z),x=side?480-(12+z*62):(12+z*62),s=.25+z*.95;
+    const z=((i/9+(distance*.010)%1)%1),y=yAt(z),x=side?480-(12+z*62):(12+z*62),s=.25+z*.95;
     ctx.fillStyle='#173d4b';ctx.fillRect(x-2*s,y-27*s,4*s,29*s);
     ctx.fillStyle='#174b50';
     for(let k=0;k<3;k++){ctx.beginPath();ctx.moveTo(x,y-(48-k*14)*s);ctx.lineTo(x-15*s,y-(20-k*14)*s);ctx.lineTo(x+15*s,y-(20-k*14)*s);ctx.closePath();ctx.fill();}
@@ -538,12 +659,19 @@ function drawTrack(){
     ctx.fillStyle='rgba(255,255,255,.035)';
     poly([[topX-halfTop+5,HORIZON],[topX+halfTop-5,HORIZON],[botX+halfBot-10,H+12],[botX-halfBot+10,H+12]],'#ffffff0a');
   }
-  // Dormentes em movimento e travessas metálicas.
-  for(let i=0;i<16;i++){
-    // Dormentes mais espaçados e lentos para reduzir o efeito de cintilação/vertigem.
-    const z=((i/16+(distance*.052)%1)%1),y=yAt(z),half=trackHalf(z)*1.02;
-    ctx.strokeStyle='rgba(31,57,75,.38)';ctx.lineWidth=2.5+z*7;ctx.beginPath();ctx.moveTo(W/2-half,y);ctx.lineTo(W/2+half,y);ctx.stroke();
-    ctx.strokeStyle='rgba(255,255,255,.48)';ctx.lineWidth=.8+z*1.4;ctx.beginPath();ctx.moveTo(W/2-half,y-2);ctx.lineTo(W/2+half,y-2);ctx.stroke();
+  // Dormentes de madeira/concreto cobertos por uma fina camada de neve.
+  for(let i=0;i<19;i++){
+    const z=((i/19+(distance*.033)%1)%1),y=yAt(z),half=trackHalf(z)*1.02;
+    ctx.strokeStyle='rgba(22,43,58,.42)';ctx.lineWidth=4+z*10;ctx.beginPath();ctx.moveTo(W/2-half,y+2);ctx.lineTo(W/2+half,y+2);ctx.stroke();
+    ctx.strokeStyle=`rgba(112,143,158,${.48+z*.2})`;ctx.lineWidth=2.8+z*7;ctx.beginPath();ctx.moveTo(W/2-half,y);ctx.lineTo(W/2+half,y);ctx.stroke();
+    ctx.strokeStyle='rgba(242,251,255,.48)';ctx.lineWidth=.8+z*1.4;ctx.beginPath();ctx.moveTo(W/2-half,y-1);ctx.lineTo(W/2+half,y-1);ctx.stroke();
+  }
+  // Pedrinhas geladas e pequenos pontos de neve no lastro, sem cintilação.
+  for(let i=0;i<92;i++){
+    const z=((i*.6180339887+(distance*.010)%1)%1),side=(i%2?1:-1),spread=.18+((i*37)%71)/100;
+    const x=W/2+side*trackHalf(z)*spread,y=yAt(z)+(i%5-2)*1.8,r=.45+z*1.5;
+    ctx.fillStyle=i%3===0?'rgba(239,250,255,.42)':'rgba(55,87,105,.24)';
+    ctx.beginPath();ctx.ellipse(x,y,r*1.5,r,((i%7)-3)*.12,0,Math.PI*2);ctx.fill();
   }
   // Seis trilhos de aço, dois por pista, com brilho superior.
   for(let l=0;l<3;l++){
@@ -558,10 +686,47 @@ function drawTrack(){
   ctx.strokeStyle='rgba(117,205,238,.8)';ctx.lineWidth=2;
   ctx.beginPath();ctx.moveTo(topL-39,HORIZON);ctx.lineTo(bottomL-1,H+8);ctx.moveTo(topR+39,HORIZON);ctx.lineTo(bottomR+1,H+8);ctx.stroke();
   for(let i=0;i<9;i++){
-    const z=((i/9+(distance*.2)%1)%1),y=yAt(z),w=2+z*4;
+    const z=((i/9+(distance*.033)%1)%1),y=yAt(z),w=2+z*4;
     ctx.fillStyle=`rgba(210,242,255,${.08+z*.16})`;ctx.fillRect(0,y,w,H-y);ctx.fillRect(W-w,y,w,H-y);
   }
 }
+function drawDepthArchitecture(){
+  // Plataformas laterais em perspectiva, com borda de concreto e faixa tátil.
+  const cold=document.title.includes('Neve');
+  const concrete=cold?'#718b9a':'#59646b', shadow=cold?'#344d5d':'#263744';
+  for(const side of [-1,1]){
+    const innerTop=side<0?112:368, outerTop=side<0?72:408;
+    const innerBottom=side<0?-18:498, outerBottom=side<0?-78:558;
+    poly([[outerTop,HORIZON+5],[innerTop,HORIZON+5],[innerBottom,H+8],[outerBottom,H+8]],shadow);
+    poly([[innerTop,HORIZON+5],[innerTop+side*5,HORIZON+5],[innerBottom+side*9,H+8],[innerBottom,H+8]],concrete);
+    // Faixa de segurança segmentada acompanha a perspectiva.
+    for(let i=0;i<10;i++){
+      const z=((i/10+(distance*.033)%1)%1),y=yAt(z),edge=side<0?W/2-trackHalf(z)*1.08:W/2+trackHalf(z)*1.08;
+      const width=2+z*7;
+      ctx.fillStyle=cold?'rgba(218,239,245,.55)':'rgba(255,202,77,.72)';
+      ctx.fillRect(edge-width/2,y, width, 1+z*4);
+    }
+    // Pilares e luminárias laterais: tamanho e espaçamento crescem com a proximidade.
+    for(let i=0;i<7;i++){
+      const z=((i/7+(distance*.015)%1)%1),y=yAt(z),x=side<0?22+z*34:458-z*34,h=24+z*105,w=3+z*7;
+      ctx.fillStyle='rgba(5,15,24,.34)';ctx.fillRect(x-w,y-h+3,w+4,h);
+      const pillar=ctx.createLinearGradient(x-w,0,x+w,0);pillar.addColorStop(0,shadow);pillar.addColorStop(.5,concrete);pillar.addColorStop(1,shadow);
+      ctx.fillStyle=pillar;ctx.fillRect(x-w/2,y-h,w,y);
+      ctx.fillStyle=cold?'rgba(211,238,248,.7)':'rgba(255,224,166,.8)';ctx.fillRect(x-w/2,y-h,w,Math.max(2,z*4));
+      ctx.shadowColor=cold?'#bcecff':'#ffd28a';ctx.shadowBlur=4+z*10;ctx.fillStyle=cold?'#d9f4ff':'#ffe6b1';ctx.fillRect(x-w*.65,y-h-5-z*3,w*1.3,3+z*2);ctx.shadowBlur=0;
+    }
+  }
+  // Pórticos sucessivos criam escala e profundidade sobre os trilhos.
+  for(let i=0;i<4;i++){
+    const z=((i/4+(distance*.010)%1)%1),y=yAt(z),spread=trackHalf(z)*1.55,thick=2+z*5;
+    ctx.strokeStyle='rgba(15,31,43,.68)';ctx.lineWidth=thick+2;ctx.beginPath();ctx.moveTo(W/2-spread,y-70-z*36);ctx.lineTo(W/2+spread,y-70-z*36);ctx.stroke();
+    ctx.strokeStyle=cold?'rgba(192,222,237,.62)':'rgba(219,191,151,.62)';ctx.lineWidth=Math.max(1,thick*.42);ctx.beginPath();ctx.moveTo(W/2-spread,y-70-z*36);ctx.lineTo(W/2+spread,y-70-z*36);ctx.stroke();
+    for(const side of [-1,1]){const x=W/2+side*spread;ctx.strokeStyle='rgba(17,34,47,.72)';ctx.lineWidth=thick;ctx.beginPath();ctx.moveTo(x,y-70-z*36);ctx.lineTo(x,y+8);ctx.stroke();}
+  }
+  // Reflexo atmosférico central e sombra de contato reforçam o volume do leito.
+  const glow=ctx.createLinearGradient(0,HORIZON,0,H);glow.addColorStop(0,'rgba(255,255,255,.02)');glow.addColorStop(.65,cold?'rgba(180,222,240,.055)':'rgba(255,202,135,.045)');glow.addColorStop(1,'rgba(0,0,0,.16)');ctx.fillStyle=glow;ctx.fillRect(105,HORIZON,270,H-HORIZON);
+}
+
 function drawTrainCar(x,y,scale,index){
   const w=82*scale,h=166*scale;
   const palettes=[['#ff765b','#a92e3b'],['#45bad4','#17647e'],['#f5c34e','#b96b2c']];
@@ -584,6 +749,8 @@ function drawTrainCar(x,y,scale,index){
   rounded(-w*.355,-h*.875,w*.71,h*.205,5*scale,glass);
   ctx.fillStyle='rgba(255,255,255,.43)';ctx.beginPath();ctx.moveTo(-w*.29,-h*.85);ctx.lineTo(-w*.12,-h*.85);ctx.lineTo(-w*.25,-h*.69);ctx.lineTo(-w*.34,-h*.69);ctx.fill();
   ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=1*scale;ctx.beginPath();ctx.moveTo(0,-h*.87);ctx.lineTo(0,-h*.68);ctx.stroke();
+  // Janelas laterais estreitas com reflexo do céu.
+  for(let side of [-1,1]){for(let row=0;row<3;row++){const wx=side*w*(.405-row*.012),wy=-h*(.57-row*.105);rounded(wx-w*.055,wy,w*.095,h*.075,2.5*scale,'#243c4c');rounded(wx-w*.047,wy+1.2*scale,w*.079,h*.055,2*scale,'#6fa6b3');ctx.fillStyle='rgba(235,250,255,.48)';ctx.fillRect(wx-w*.041,wy+2*scale,w*.018,h*.046);}}
   // Painel frontal, grelha, faixa de segurança e para-choque.
   rounded(-w*.13,-h*.62,w*.26,h*.39,4*scale,'#d8eee6');
   rounded(-w*.085,-h*.57,w*.17,h*.29,3*scale,'#719ca5');
@@ -591,6 +758,9 @@ function drawTrainCar(x,y,scale,index){
   rounded(-w*.45,-h*.23,w*.90,h*.055,3*scale,'#ffe07a');
   rounded(-w*.47,-h*.16,w*.94,h*.095,5*scale,'#253b4b');
   rounded(-w*.43,-h*.075,w*.86,h*.055,4*scale,'#111f2c');
+  // Chassi, suspensão e rodas parcialmente visíveis sob a carroceria.
+  rounded(-w*.39,-h*.12,w*.78,h*.095,5*scale,'#172633');
+  for(const side of [-1,1]){ctx.fillStyle='#101b25';ctx.beginPath();ctx.ellipse(side*w*.30,-h*.055,8*scale,10*scale,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#87969a';ctx.lineWidth=2*scale;ctx.beginPath();ctx.arc(side*w*.30,-h*.055,4.5*scale,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#d2d6cf';ctx.beginPath();ctx.arc(side*w*.30,-h*.055,1.5*scale,0,Math.PI*2);ctx.fill();}
   // Faróis com halo, indicadores e detalhes industriais.
   ctx.shadowColor='#fff2b7';ctx.shadowBlur=15*scale;rounded(-w*.35,-h*.19,w*.13,h*.075,4*scale,'#fff6c8');rounded(w*.22,-h*.19,w*.13,h*.075,4*scale,'#fff6c8');ctx.shadowBlur=0;
   rounded(-w*.46,-h*.31,w*.07,h*.055,2*scale,'#e94b48');rounded(w*.39,-h*.31,w*.07,h*.055,2*scale,'#e94b48');
@@ -601,12 +771,14 @@ function drawTrainCar(x,y,scale,index){
   ctx.restore();
 }
 function drawTrain(obj){
-  // A frente vem primeiro e os vagões continuam ocupando a pista por alguns segundos.
-  for(let car=4;car>=0;car--){
-    const z=obj.z-car*.155;
-    if(z<.015||z>1.13)continue;
-    const scale=.18+Math.min(1,z)*.92;
-    drawTrainCar(laneX(obj.lane,Math.min(1,z)),yAt(Math.min(1,z)),scale,car);
+  // Um único vagão por obstáculo: sem composições enormes em fila.
+  const z=obj.z;
+  if(z<.015||z>1.13)return;
+  const scale=.18+Math.min(1,z)*.92;
+  drawTrainCar(laneX(obj.lane,Math.min(1,z)),yAt(Math.min(1,z)),scale,obj.parked?2:0);
+  if(obj.parked){
+    const x=laneX(obj.lane,Math.min(1,z)),y=yAt(Math.min(1,z));
+    ctx.save();ctx.globalAlpha=.8;ctx.fillStyle='#ffe6a0';ctx.font=`900 ${Math.max(7,9*scale)}px system-ui`;ctx.textAlign='center';ctx.fillText('PARADO',x,y-104*scale);ctx.restore();
   }
 }
 function drawBarrier(obj,x,y,scale){
@@ -699,7 +871,7 @@ function drawObjects(){
     const z=clamp(o.z,0,1.08),scale=.18+z*.92,x=laneX(o.lane,Math.min(1,z)),y=yAt(Math.min(1,z));
     if(o.kind==='barrier')drawBarrier(o,x,y,scale);
     else if(o.kind==='gate')drawGate(o,x,y,scale);
-    else if(o.kind==='coin'&&!noCoin)drawCoins(o,x,y-18*scale,scale);
+    else if(o.kind==='coin')drawCoins(o,x,y-18*scale,scale);
     if((o.kind==='barrier'||o.kind==='gate')&&z>.40&&z<1.08)drawActionCue(o.kind,x,y,scale);
   }
 }
@@ -712,14 +884,17 @@ function trainRoofLift(train){
 function drawRunner(){
   const skin=CHARACTERS[selectedCharacterIndex];
   const airborne=jump>18;
-  const x=laneX(visualLane,1),bob=(slide>0||airborne)?0:Math.abs(Math.sin(anim*18))*3.5;
+  const idle=state==='ready';
+  const idleBreath=idle?Math.sin(anim*2.8)*1.5:0;
+  const x=laneX(visualLane,1),bob=(slide>0||airborne)?0:(idle?idleBreath:Math.abs(Math.sin(anim*18))*3.5);
   const roofBob=rideTrain?Math.sin(anim*8)*.8:0;
   const verticalOffset=rideTrain?trainRoofLift(rideTrain)+jump:jump;
   const shadowScale=1-clamp(jump/230,0,.58);
   const landingAmount=landSquash>0?landSquash/.16:0;
   const landingScaleX=1+landingAmount*.08,landingScaleY=1-landingAmount*.12;
   ctx.save();ctx.globalAlpha=.32*(1-clamp(jump/260,0,.8));ctx.fillStyle='#06111b';ctx.beginPath();ctx.ellipse(x,707-(rideTrain?trainRoofLift(rideTrain):0),38*shadowScale,11*shadowScale,0,0,Math.PI*2);ctx.fill();ctx.restore();
-  ctx.save();ctx.translate(x,663-verticalOffset-bob-roofBob);ctx.rotate(playerTilt+(airborne?-.035:0));ctx.scale(1.34*landingScaleX,1.34*landingScaleY);
+  ctx.save();ctx.translate(x,663-verticalOffset-bob-roofBob);ctx.rotate(playerTilt+(airborne?-.035:0)+(idle?Math.sin(anim*1.4)*.018:0));ctx.scale(1.34*landingScaleX,1.34*landingScaleY);
+  if(idle)ctx.scale(1+Math.sin(anim*2.8)*.006,1+Math.sin(anim*2.8)*.009);
   if(slide>0){
     // Silhueta baixa e compacta; as cores seguem a skin selecionada.
     ctx.translate(0,13);ctx.scale(1.06,.76);
@@ -780,6 +955,12 @@ function drawRunner(){
       rounded(-15,-47,30,12,6,skin.cap);rounded(-17,-39,34,7,4,skin.capBand);
     }
     ctx.fillStyle=skin.accent;ctx.beginPath();ctx.arc(0,-31,2,0,Math.PI*2);ctx.fill();
+    // Olhos piscam em intervalos naturais, dando vida ao rosto do personagem.
+    const blinkCycle=(anim+selectedCharacterIndex*.73)%4.1;
+    ctx.strokeStyle='#263443';ctx.lineWidth=1.7;ctx.lineCap='round';
+    if(blinkCycle>3.94){ctx.beginPath();ctx.moveTo(-7,-31);ctx.lineTo(-3,-31);ctx.moveTo(3,-31);ctx.lineTo(7,-31);ctx.stroke();}
+    else{ctx.fillStyle='#172331';ctx.beginPath();ctx.ellipse(-5,-31,1.7,2.4,0,0,Math.PI*2);ctx.ellipse(5,-31,1.7,2.4,0,0,Math.PI*2);ctx.fill();}
+    ctx.strokeStyle='#8b4d43';ctx.lineWidth=1.25;ctx.beginPath();ctx.moveTo(-2,-24);ctx.quadraticCurveTo(0,-22.5,2,-24);ctx.stroke();
   }
   // Selo visual de administrador acima da cabeça do corredor, incluindo ao pular/agachar.
   if(isAdmin){
@@ -805,7 +986,7 @@ function drawScene(){
   // A câmera chase acompanha o corredor com atraso suave, inclinação e balanço leves.
   // A interface fica fora desta transformação para permanecer estável na tela.
   ctx.save();ctx.translate(W/2,H/2);ctx.rotate(cameraRoll);ctx.translate(-W/2-cameraX,-H/2+cameraBob);
-  drawSky();drawTrack();drawObjects();drawRunner();
+  drawSky();drawTrack();drawDepthArchitecture();drawObjects();drawRunner();
   // Vinheta discreta e linhas de velocidade nas laterais para reforçar a corrida em perseguição.
   const vignette=ctx.createLinearGradient(0,0,W,0);vignette.addColorStop(0,'rgba(4,14,25,.24)');vignette.addColorStop(.18,'rgba(4,14,25,0)');vignette.addColorStop(.82,'rgba(4,14,25,0)');vignette.addColorStop(1,'rgba(4,14,25,.24)');ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);
   // Sem riscos de velocidade piscando: a pista permanece visualmente estável.
@@ -816,28 +997,37 @@ function drawScene(){
   if(rideTrain&&state==='running'){rounded(292,13,176,35,11,'rgba(9,26,44,.86)');ctx.fillStyle='#ffe36a';ctx.font='900 12px system-ui';ctx.textAlign='center';ctx.fillText('🚆 NO TETO DO TREM',380,35);}
   if(state!=='running')drawOverlay();
 }
-function drawOverlay(){ctx.fillStyle='#061321b8';ctx.fillRect(0,0,W,H);rounded(28,270,424,250,22,'#142941f2');ctx.strokeStyle='#8da7bf';ctx.lineWidth=2;ctx.stroke();ctx.textAlign='center';ctx.fillStyle='#ffdf48';ctx.font='1000 34px system-ui';let title=state==='ready'?'SUBWAY RUN':state==='paused'?'PAUSADO':(finishKind==='coin'?'TEMPO CONGELADO':'FIM DE JOGO');ctx.fillText(title,240,325);ctx.fillStyle='#fff';ctx.font='bold 17px system-ui';if(state==='ready'){ctx.fillText(noCoin?'DESAFIO NO COIN':'MODO NORMAL',240,365);ctx.font='14px system-ui';ctx.fillText(noCoin?'Passe pelos trilhos sem pegar moedas.':'Desvie dos trens e colete moedas.',240,398);ctx.fillText('Use as setas para trocar de pista.',240,425);ctx.fillText('Barreira amarela: PULE  •  Placa: PULE por cima ou DESLIZE por baixo.',240,449);ctx.fillText('Pule quando o trem chegar para subir no teto e desvie dos obstáculos dos vagões!',240,473)}else if(state==='paused'){ctx.fillText('Sua corrida está pausada.',240,390)}else{ctx.fillText('Tempo final: '+fmt(runTime),240,380);ctx.fillText('Distância: '+Math.floor(distance)+' m',240,410);ctx.font='14px system-ui';ctx.fillText(endReason|| (noCoin?'Tente bater seu recorde NO COIN!':'Boa corrida! Tente novamente.'),240,448)}ctx.fillStyle='#b8cadd';ctx.font='12px system-ui';ctx.fillText(state==='ready'?'Mude de pista para descer do trem.':'Clique em JOGAR para tentar novamente',240,503)}
+function drawOverlay(){ctx.fillStyle='#061321b8';ctx.fillRect(0,0,W,H);rounded(28,270,424,(state==='over'&&reviveAvailable)?320:250,22,'#142941f2');ctx.strokeStyle='#8da7bf';ctx.lineWidth=2;ctx.stroke();ctx.textAlign='center';ctx.fillStyle='#ffdf48';ctx.font='1000 34px system-ui';let title=state==='ready'?'SUBWAY RUN':state==='paused'?'PAUSADO':(finishKind==='coin'?'VOCÊ PEGOU A MOEDA!':'FIM DE JOGO');ctx.fillText(title,240,325);ctx.fillStyle='#fff';ctx.font='bold 17px system-ui';if(state==='ready'){ctx.fillText(noCoin?'DESAFIO NO COIN':'MODO NORMAL',240,365);ctx.font='14px system-ui';ctx.fillText(noCoin?'As moedas aparecem nos trilhos. Não encoste nelas!':'Desvie dos trens e colete moedas.',240,398);ctx.fillText('Use as setas para trocar de pista.',240,425);ctx.fillText('Barreira amarela: PULE  •  Placa: PULE por cima ou DESLIZE por baixo.',240,449);ctx.fillText('Pule quando o trem chegar para subir no teto e desvie dos obstáculos dos vagões!',240,473)}else if(state==='paused'){ctx.fillText('Sua corrida está pausada.',240,390)}else{ctx.fillText('Tempo final: '+fmt(runTime),240,380);ctx.fillText('Distância: '+Math.floor(distance)+' m',240,410);ctx.font='bold 16px system-ui';if(finishKind==='coin'){ctx.fillStyle='#ffdf48';ctx.fillText('NO COIN! Você encostou em uma moeda.',240,448);ctx.fillStyle='#fff';ctx.font='14px system-ui';ctx.fillText('Desvie das moedas para continuar a corrida.',240,474)}else{ctx.font='14px system-ui';ctx.fillText(endReason|| (noCoin?'Tente bater seu recorde NO COIN!':'Boa corrida! Tente novamente.'),240,448)}}ctx.fillStyle='#b8cadd';ctx.font='12px system-ui';ctx.fillText(state==='ready'?'Mude de pista para descer do trem.':'Clique em JOGAR para tentar novamente',240,503);if(state==='over'&&reviveAvailable){rounded(112,520,256,58,16,'#f5c842');ctx.strokeStyle='#fff0a3';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#172538';ctx.font='1000 20px system-ui';ctx.fillText('🔑 REVIVER GRÁTIS',240,556);ctx.fillStyle='#d7e8f5';ctx.font='11px system-ui';ctx.fillText('1 chave grátis nesta partida',240,598)}}
 let lastSpawnLane=1;
+function idleCharacterAnimation(){
+  if(state==='ready'){anim+=1/60;drawScene();}
+  requestAnimationFrame(idleCharacterAnimation);
+}
+requestAnimationFrame(idleCharacterAnimation);
 function spawnWave(){
   // Mantém uma rota livre e nunca coloca dois trens simultaneamente na tela.
   const choices=[0,1,2].filter(l=>l!==lastSpawnLane);
   const blocked=choices[Math.floor(Math.random()*choices.length)];lastSpawnLane=blocked;
   const trainOnScreen=objects.some(o=>o.kind==='train');
-  const r=Math.random();let kind=(r<.27&&!trainOnScreen&&trainCooldown<=0)?'train':(r<.70?'barrier':'gate');
+  const r=Math.random();let kind=(r<.30&&!trainOnScreen&&trainCooldown<=0)?'train':(r<.70?'barrier':'gate');
   if(kind==='train'&&(trainOnScreen||trainCooldown>0))kind=Math.random()<.5?'barrier':'gate';
   if(kind==='train'){
-    const train={kind:'train',lane:blocked,z:.035};
+    // Alguns obstáculos são vagões parados; os demais são trens em movimento.
+    const parked=Math.random()<.38;
+    const train={kind:'train',lane:blocked,z:.035,parked};
     objects.push(train);
-    if(Math.random()<.82){
-      const carOffset=(2+Math.floor(Math.random()*2))*.155;
+    // Só os trens em movimento recebem obstáculos no teto.
+    if(!parked&&Math.random()<.58){
+      const carOffset=.155;
       const roofKind=Math.random()<.58?'roofBarrier':'roofGate';
       objects.push({kind:roofKind,lane:blocked,z:train.z-carOffset,trainRef:train,passed:false});
     }
   }else{
     objects.push({kind,lane:blocked,z:.02});
   }
-  if(!noCoin){
-    // Fileiras de moedas seguem uma pista segura, formando um caminho para o jogador.
+  // Moedas aparecem nos dois modos. No NO COIN elas viram obstáculos:
+  // tocar nelas encerra a corrida; no MODO MOEDAS elas são coletáveis.
+  {
     const safe=[0,1,2].filter(l=>l!==blocked);
     const coinLane=safe[Math.floor(Math.random()*safe.length)];
     const count=4+Math.floor(Math.random()*3);
@@ -845,9 +1035,22 @@ function spawnWave(){
     if(Math.random()<.35){const other=safe.find(l=>l!==coinLane);objects.push({kind:'coin',lane:other,z:.22+Math.random()*.08})}
   }
 }
-function start(){lane=1;visualLane=1;laneFrom=1;laneChangeTime=LANE_CHANGE_DURATION;laneVelocity=0;playerTilt=0;cameraX=0;cameraRoll=0;cameraBob=0;rideTrain=null;jump=0;jumpV=0;jumpBuffer=0;slide=0;slidePhase=0;landSquash=0;objects=[];runTime=0;distance=0;speed=.36;spawnClock=0;trainCooldown=0;coins=0;lastSpawnLane=1;endReason='';finishKind='';state='running';startBtn.textContent='↻ RECOMEÇAR';pauseBtn.disabled=false;pauseBtn.textContent='Ⅱ PAUSAR';last=performance.now();updateHud();}
-function pause(){if(state==='running'){state='paused';pauseBtn.textContent='▶ CONTINUAR';}else if(state==='paused'){state='running';pauseBtn.textContent='Ⅱ PAUSAR';last=performance.now();requestAnimationFrame(loop)}}
-function endGame(reason='Você bateu em um obstáculo!',kind='collision'){if(state!=='running')return;endReason=reason;finishKind=kind;state='over';if(runTime>best){best=runTime;localStorage.setItem(noCoin?'subwayRunBestNoCoin':'subwayRunBestNormal',String(best))}pauseBtn.disabled=true;updateHud();updateCharacterCatalogState();saveRunRecord()}
+// Trilha original sintetizada no navegador: não precisa baixar arquivos de áudio.
+let musicEnabled=true,musicContext=null,musicTimer=null,musicNextTime=0,musicStep=0;
+try{musicEnabled=localStorage.getItem('subwayRunMusicEnabled')!=='false';}catch(e){}
+const musicNotes=[659.25,783.99,987.77,783.99,587.33,659.25,783.99,659.25,523.25,659.25,783.99,659.25,587.33,523.25,587.33,659.25];
+function musicTone(freq,when,duration,type='triangle',volume=.068){if(!musicContext)return;const osc=musicContext.createOscillator(),gain=musicContext.createGain();osc.type=type;osc.frequency.setValueAtTime(freq,when);gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(volume,when+.012);gain.gain.exponentialRampToValueAtTime(.0001,when+duration);osc.connect(gain);gain.connect(musicContext.destination);osc.start(when);osc.stop(when+duration+.025);}
+function musicKick(when){if(!musicContext)return;const o=musicContext.createOscillator(),g=musicContext.createGain();o.type='sine';o.frequency.setValueAtTime(125,when);o.frequency.exponentialRampToValueAtTime(43,when+.13);g.gain.setValueAtTime(.0001,when);g.gain.exponentialRampToValueAtTime(.27,when+.008);g.gain.exponentialRampToValueAtTime(.0001,when+.15);o.connect(g);g.connect(musicContext.destination);o.start(when);o.stop(when+.16);}
+function musicHat(when){if(!musicContext)return;const n=musicContext.createBufferSource(),g=musicContext.createGain(),len=Math.floor(musicContext.sampleRate*.045),b=musicContext.createBuffer(1,len,musicContext.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;n.buffer=b;g.gain.setValueAtTime(.052,when);g.gain.exponentialRampToValueAtTime(.0001,when+.045);n.connect(g);g.connect(musicContext.destination);n.start(when);}
+function scheduleMusic(){if(!musicContext||!musicEnabled)return;const beat=.125;while(musicNextTime<musicContext.currentTime+.12){const step=musicStep%16,t=musicNextTime;if(step%4===0)musicKick(t);if(step%2===0)musicHat(t);const bass=[130.81,130.81,164.81,164.81,110,110,146.83,146.83][Math.floor(step/2)];if(step%2===0)musicTone(bass,t,.19,'sawtooth',.038);musicTone(musicNotes[step],t,.16,'triangle',.052);if(step%4===2)musicTone(musicNotes[(step+4)%16]*2,t,.09,'sine',.018);musicNextTime+=beat;musicStep++;}}
+function startMusic(){if(!musicEnabled)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!musicContext)musicContext=new AC();if(musicContext.state==='suspended')musicContext.resume();if(musicTimer)clearInterval(musicTimer);musicNextTime=musicContext.currentTime+.04;musicTimer=setInterval(scheduleMusic,35);scheduleMusic();}catch(e){}}
+function stopMusic(){if(musicTimer){clearInterval(musicTimer);musicTimer=null;}}
+function updateMusicButton(){if(!musicBtn)return;musicBtn.textContent=musicEnabled?'♫ SOM: LIGADO':'♫ SOM: DESLIGADO';musicBtn.setAttribute('aria-pressed',String(musicEnabled));}
+if(musicBtn){updateMusicButton();musicBtn.addEventListener('click',()=>{musicEnabled=!musicEnabled;try{localStorage.setItem('subwayRunMusicEnabled',String(musicEnabled));}catch(e){}updateMusicButton();if(musicEnabled&&state==='running')startMusic();else stopMusic();});}
+function start(){setGameplayScrollLock(false);lane=1;visualLane=1;laneFrom=1;laneChangeTime=LANE_CHANGE_DURATION;laneVelocity=0;playerTilt=0;cameraX=0;cameraRoll=0;cameraBob=0;rideTrain=null;jump=0;jumpV=0;jumpBuffer=0;slide=0;slidePhase=0;landSquash=0;objects=[];runTime=0;distance=0;speed=.36;spawnClock=0;trainCooldown=0;coins=0;lastSpawnLane=1;endReason='';finishKind='';reviveAvailable=true;reviveShield=0;state='running';startMusic();startBtn.textContent='↻ RECOMEÇAR';pauseBtn.disabled=false;pauseBtn.textContent='Ⅱ PAUSAR';last=performance.now();updateHud();}
+function pause(){if(state==='running'){stopMusic();state='paused';setGameplayScrollLock(true);pauseBtn.textContent='▶ CONTINUAR';}else if(state==='paused'){state='running';startMusic();setGameplayScrollLock(false);pauseBtn.textContent='Ⅱ PAUSAR';last=performance.now();requestAnimationFrame(loop)}}
+function endGame(reason='Você bateu em um obstáculo!',kind='collision'){if(state!=='running')return;endReason=reason;finishKind=kind;stopMusic();state='over';setGameplayScrollLock(true);if(runTime>best){best=runTime;localStorage.setItem(noCoin?'subwayRunBestNoCoin':'subwayRunBestNormal',String(best))}pauseBtn.disabled=true;updateHud();updateCharacterCatalogState();saveRunRecord()}
+function reviveRun(){if(state!=='over'||!reviveAvailable)return;reviveAvailable=false;reviveShield=2.0;state='running';startMusic();setGameplayScrollLock(false);endReason='';finishKind='';pauseBtn.disabled=false;pauseBtn.textContent='Ⅱ PAUSAR';last=performance.now();drawScene();requestAnimationFrame(loop)}
 function leaveTrain(){
   if(!rideTrain)return;
   const train=rideTrain;
@@ -869,14 +1072,13 @@ function move(d){
 }
 function doJump(){
   if(state!=='running')return;
-  // Pular cancela o deslize atual, como em runners de faixa, e usa um buffer curto
-  // para que o toque perto da aterrissagem não seja perdido.
+  // Pulo responsivo com buffer curto para não perder toques próximos da aterrissagem.
   slide=0;
   jumpBuffer=JUMP_BUFFER_TIME;
 }
 function doSlide(){
   if(state!=='running')return;
-  // Deslize curto e imediato. No ar, o comando para baixo acelera a descida.
+  // Deslize com duração suficiente para atravessar obstáculos baixos; no ar, acelera a descida.
   if(jump>24)jumpV=Math.min(jumpV,-1500);
   slide=Math.max(slide,SLIDE_DURATION);
   jumpBuffer=0;
@@ -895,39 +1097,40 @@ function playerFeetY(onRoof=false,o=null){
 }
 function barrierJumpClearance(o,onRoof=false){
   const z=PLAYER_Z,scale=.18+z*.92;
-  const barrierTopY=obstacleBaseY(o,onRoof)-66*scale*.94;
+  const barrierTopY=obstacleBaseY(o,onRoof)-66*scale*.72;
   return Math.max(0,playerFeetY(onRoof,o)-barrierTopY)+2;
 }
 // A placa suspensa também pode ser vencida com um salto alto o bastante
 // para passar por cima de toda a estrutura, não apenas por baixo dela.
 function gateJumpClearance(o,onRoof=false){
   const z=PLAYER_Z,scale=.18+z*.92;
-  const gateTopY=obstacleBaseY(o,onRoof)-108*scale*1.01;
+  const gateTopY=obstacleBaseY(o,onRoof)-108*scale*.82;
   // Margem pequena deixa o salto justo sem exigir um ápice perfeito.
-  return Math.max(0,playerFeetY(onRoof,o)-gateTopY-12);
+  return Math.max(0,playerFeetY(onRoof,o)-gateTopY-24);
 }
 function hasClearedBarrier(o,onRoof=false){return jump>=barrierJumpClearance(o,onRoof);}
 function hasJumpedOverGate(o,onRoof=false){return jump>=gateJumpClearance(o,onRoof);}
-function loop(now){if(state!=='running'){drawScene();return}const dt=Math.min((now-last)/1000,.034);last=now;anim+=dt;worldTime+=dt;runTime+=dt;distance+=speed*dt*12;speed=Math.min(.86,speed+dt*.006);spawnClock+=dt;trainCooldown=Math.max(0,trainCooldown-dt);jumpBuffer=Math.max(0,jumpBuffer-dt);
+function loop(now){if(state!=='running'){drawScene();return}const dt=Math.min((now-last)/1000,.034);last=now;anim+=dt;worldTime+=dt;runTime+=dt;reviveShield=Math.max(0,reviveShield-dt);distance+=speed*dt*12;speed=Math.min(.86,speed+dt*.0068);spawnClock+=dt;trainCooldown=Math.max(0,trainCooldown-dt);jumpBuffer=Math.max(0,jumpBuffer-dt);
   if(jumpBuffer>0&&jump<=0&&jumpV<=0&&slide<=0){jumpV=JUMP_VELOCITY;jumpBuffer=0;}
-  // Troca de faixa com easing cúbico: rápida no início, suave ao encaixar na pista.
+  // Troca de trilho com aceleração e desaceleração: o personagem ganha
+  // velocidade no meio do gesto e encaixa suavemente na nova faixa.
   const previousVisualLane=visualLane;
   if(laneChangeTime<LANE_CHANGE_DURATION){
     laneChangeTime=Math.min(LANE_CHANGE_DURATION,laneChangeTime+dt);
     const t=laneChangeTime/LANE_CHANGE_DURATION;
-    const eased=1-Math.pow(1-t,3);
+    const eased=1-Math.pow(1-t,3); // resposta rápida no início e encaixe suave no final
     visualLane=laneFrom+(lane-laneFrom)*eased;
     if(laneChangeTime>=LANE_CHANGE_DURATION)visualLane=lane;
   }else visualLane=lane;
   laneVelocity=dt>0?(visualLane-previousVisualLane)/dt:0;
-  const targetTilt=clamp(laneVelocity*.017,-.12,.12);
-  playerTilt+=(targetTilt-playerTilt)*Math.min(1,dt*16);
-  // Chase cam em terceira pessoa: a câmera acompanha a faixa com atraso suave,
-  // mas mantém o horizonte nivelado e quase sem balanço para não causar tontura.
+  const targetTilt=clamp(laneVelocity*.012,-.16,.16);
+  playerTilt+=(targetTilt-playerTilt)*Math.min(1,dt*13);
+  // Câmera chase mais próxima do corredor: acompanha a troca de faixa
+  // com atraso curto, sem deslocar o centro do cenário de forma brusca.
   const cameraTargetX=(laneX(visualLane,1)-W/2)*CAMERA_FOLLOW;
   const cameraGap=cameraTargetX-cameraX;
   cameraX+=cameraGap*(1-Math.exp(-CAMERA_SMOOTH*dt));
-  cameraRoll*=Math.max(0,1-dt*10);
+  cameraRoll+=(clamp(-laneVelocity*.006,-.045,.045)-cameraRoll)*Math.min(1,dt*9);
   cameraBob+=(0-cameraBob)*Math.min(1,dt*8);
   if(spawnClock>Math.max(.82,1.48-(speed-.36)*1.0)){spawnWave();spawnClock=0}
   if(jump>0||jumpV>0){
@@ -943,7 +1146,7 @@ function loop(now){if(state!=='running'){drawScene();return}const dt=Math.min((n
     if(o.kind==='roofBarrier'||o.kind==='roofGate'){
       // A colisão é avaliada exatamente quando o obstáculo cruza o plano do jogador,
       // não vários frames antes. A altura do pulo é comparada com o topo da barreira.
-      if(!o.passed&&o.prevZ<PLAYER_Z&&o.z>=PLAYER_Z){
+      if(!o.passed&&reviveShield<=0&&o.prevZ<PLAYER_Z&&o.z>=PLAYER_Z){
         o.passed=true;
         if(rideTrain===o.trainRef&&inLane){
           const cleared=o.kind==='roofBarrier'?hasClearedBarrier(o,true):((slide>.12&&jump<40)||hasJumpedOverGate(o,true));
@@ -966,10 +1169,10 @@ function loop(now){if(state!=='running'){drawScene();return}const dt=Math.min((n
         else{continue;}
       }
       if(o.playerExited){
-        if(o.z-TRAIN_LENGTH>1.14){objects.splice(i,1);trainCooldown=1.15;}
+        if(o.z-TRAIN_LENGTH>1.14){objects.splice(i,1);trainCooldown=1.65;}
         continue;
       }
-      const frontCrossed=!o.boardChecked&&o.prevZ<PLAYER_Z&&o.z>=PLAYER_Z;
+      const frontCrossed=reviveShield<=0&&!o.boardChecked&&o.prevZ<PLAYER_Z&&o.z>=PLAYER_Z;
       if(inLane&&frontCrossed){
         o.boardChecked=true;
         // Janela de subida mais generosa: aceita o salto já em andamento ou
@@ -985,7 +1188,7 @@ function loop(now){if(state!=='running'){drawScene();return}const dt=Math.min((n
       }
       if(o.z-TRAIN_LENGTH>1.14){
         if(rideTrain===o)leaveTrain();
-        objects.splice(i,1);trainCooldown=1.15;
+        objects.splice(i,1);trainCooldown=1.65;
       }
       continue;
     }
@@ -993,15 +1196,19 @@ function loop(now){if(state!=='running'){drawScene();return}const dt=Math.min((n
     // cruza o plano da moeda estando no chão. Se passar por cima durante o pulo,
     // a moeda é considerada perdida e nunca é coletada ao aterrissar depois.
     if(o.kind==='coin'){
-      if(!o.passedPlayer&&o.z>=PLAYER_Z){
+      if(reviveShield<=0&&!o.passedPlayer&&o.z>=PLAYER_Z){
         // Marca a passagem uma única vez para impedir coleta atrasada ao aterrissar.
         o.passedPlayer=true;
         const grounded=!rideTrain&&jump<=1&&jumpV<=0;
-        if(inLane&&!noCoin&&grounded){
+        if(inLane&&grounded){
+          if(noCoin){
+            endGame('Você encostou em uma moeda no NO COIN!', 'coin');
+            break; // Sai apenas do processamento dos objetos; permite desenhar a tela de resultado.
+          }
           coins++;
           objects.splice(i,1);
-          endGame('Você pegou uma moeda! O cronômetro foi congelado.','coin');
-          break;
+          updateHud();
+          // No MODO MOEDAS, a coleta soma moedas e a corrida continua.
         }
       }
       if(o.z>1.14)objects.splice(i,1);
@@ -1010,7 +1217,7 @@ function loop(now){if(state!=='running'){drawScene();return}const dt=Math.min((n
     if(o.kind==='barrier'||o.kind==='gate'){
       // Só há contato quando o obstáculo chega à posição do corredor.
       // Se os pés já passaram acima da barreira, ela não causa colisão.
-      if(!o.passed&&o.prevZ<PLAYER_Z&&o.z>=PLAYER_Z){
+      if(!o.passed&&reviveShield<=0&&o.prevZ<PLAYER_Z&&o.z>=PLAYER_Z){
         o.passed=true;
         if(inLane){
           const cleared=o.kind==='barrier'?hasClearedBarrier(o,false):((slide>.12&&jump<40)||hasJumpedOverGate(o,false));
@@ -1028,15 +1235,36 @@ function loop(now){if(state!=='running'){drawScene();return}const dt=Math.min((n
   }
   updateHud();drawScene();if(state==='running')requestAnimationFrame(loop)}
 function key(e){if(e.target&&(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.target.isContentEditable))return;const k=e.key.toLowerCase();if(['arrowleft','arrowright','arrowup','arrowdown',' ','a','d','w','s'].includes(k))e.preventDefault();if(e.repeat)return;if(k==='arrowleft'||k==='a')move(-1);else if(k==='arrowright'||k==='d')move(1);else if(k==='arrowup'||k==='w'||k===' ')doJump();else if(k==='arrowdown'||k==='s')doSlide();else if(k==='escape')pause()}
-canvas.addEventListener('pointerdown',e=>{if(e.button!==undefined&&e.button!==0)return;swipeStart={x:e.clientX,y:e.clientY};if(canvas.setPointerCapture)canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointerup',e=>{if(!swipeStart)return;const dx=e.clientX-swipeStart.x,dy=e.clientY-swipeStart.y;const rect=canvas.getBoundingClientRect();const threshold=Math.max(20,Math.min(rect.width,rect.height)*.035);if(Math.max(Math.abs(dx),Math.abs(dy))<threshold){const x=(e.clientX-rect.left)/rect.width;if(x<.30)move(-1);else if(x>.70)move(1);else doJump()}else if(Math.abs(dx)>Math.abs(dy)*1.08){move(dx>0?1:-1)}else if(dy<-threshold)doJump();else if(dy>threshold)doSlide();swipeStart=null});
-canvas.addEventListener('pointercancel',()=>{swipeStart=null});window.addEventListener('keydown',key);
+canvas.addEventListener('pointerdown',e=>{if(e.button!==undefined&&e.button!==0)return;e.preventDefault();swipeStart={x:e.clientX,y:e.clientY,pointerId:e.pointerId};if(canvas.setPointerCapture)canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointerup',e=>{
+  if(!swipeStart|| (swipeStart.pointerId!==undefined&&e.pointerId!==swipeStart.pointerId))return;
+  const startPoint=swipeStart;swipeStart=null;
+  const rect=canvas.getBoundingClientRect();
+  if(!rect.width||!rect.height)return;
+  const px=(e.clientX-rect.left)/rect.width*W,py=(e.clientY-rect.top)/rect.height*H;
+  if(state==='over'&&reviveAvailable&&px>=112&&px<=368&&py>=520&&py<=578){reviveRun();return;}
+  if(state!=='running')return;
+  const dx=e.clientX-startPoint.x,dy=e.clientY-startPoint.y;
+  // Limiar proporcional à tela: responde a gestos curtos sem confundir tremidas pequenas.
+  const threshold=Math.max(13,Math.min(19,rect.width*.042));
+  if(Math.max(Math.abs(dx),Math.abs(dy))<threshold){
+    const x=(e.clientX-rect.left)/rect.width;
+    if(x<.32)move(-1);else if(x>.68)move(1);else doJump();
+  }else if(Math.abs(dx)>Math.abs(dy)*1.12){move(dx>0?1:-1);}
+  else if(Math.abs(dy)>threshold){if(dy<0)doJump();else doSlide();}
+});
+canvas.addEventListener('pointercancel',()=>{swipeStart=null});
+canvas.addEventListener('lostpointercapture',()=>{swipeStart=null});
+window.addEventListener('keydown',key);
+// Impede o navegador de rolar a página enquanto pausa ou fim de jogo estiver aberto.
+document.addEventListener('touchmove',e=>{if(gameplayScrollIsLocked)e.preventDefault();},{passive:false,capture:true});
 // Os botões de ação disparam no pointerdown para responder no primeiro toque.
 let lastJumpPointerAt=0,lastSlidePointerAt=0;
 jumpBtn.addEventListener('pointerdown',e=>{if(e.button!==undefined&&e.button!==0)return;e.preventDefault();lastJumpPointerAt=performance.now();doJump()});
 jumpBtn.addEventListener('click',()=>{if(performance.now()-lastJumpPointerAt>500)doJump()});
 slideBtn.addEventListener('pointerdown',e=>{if(e.button!==undefined&&e.button!==0)return;e.preventDefault();lastSlidePointerAt=performance.now();doSlide()});
 // Mantém acessibilidade por teclado/ativação programática sem executar duas vezes após toque.
-slideBtn.addEventListener('click',()=>{if(performance.now()-lastSlidePointerAt>500)doSlide()});startBtn.addEventListener('click',()=>{start();updateCharacterCatalogState();drawScene();requestAnimationFrame(loop)});pauseBtn.addEventListener('click',pause);modeBtn.addEventListener('click',()=>{if(state==='running'||state==='paused')return;noCoin=!noCoin;setMode();best=Number(localStorage.getItem(noCoin?'subwayRunBestNoCoin':'subwayRunBestNormal')||0);coins=0;updateHud();drawScene()});
+slideBtn.addEventListener('click',()=>{if(performance.now()-lastSlidePointerAt>500)doSlide()});startBtn.addEventListener('click',()=>{if(state==='over'&&reviveAvailable)saveRunRecord();start();updateCharacterCatalogState();drawScene();requestAnimationFrame(loop)});pauseBtn.addEventListener('click',pause);modeBtn.addEventListener('click',()=>{if(state==='running'||state==='paused')return;noCoin=!noCoin;setMode();best=Number(localStorage.getItem(noCoin?'subwayRunBestNoCoin':'subwayRunBestNormal')||0);coins=0;updateHud();drawScene()});
 catalogToggle.addEventListener('click',()=>{const hidden=characterGrid.hidden;characterGrid.hidden=!hidden;catalogToggle.textContent=hidden?'RECOLHER':'MOSTRAR';});
 adminAccessBtn.addEventListener('click',toggleAdminAccess);
 adminLoginSubmit.addEventListener('click',submitAdminLogin);
@@ -1046,10 +1274,17 @@ adminLoginCancel.addEventListener('click',closeAdminLogin);
 adminLoginModal.addEventListener('click',e=>{if(e.target===adminLoginModal)closeAdminLogin();});
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!adminLoginModal.hidden)closeAdminLogin();});
 rankSaveName.addEventListener('click',e=>{e.preventDefault();savePlayerNickname();});rankPlayerName.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();savePlayerNickname();}});rankPlayerName.addEventListener('change',savePlayerNickname);rankNormalTab.addEventListener('click',()=>setRankingMode('NORMAL'));rankNoCoinTab.addEventListener('click',()=>setRankingMode('NO COIN'));
-setMode();renderCharacterCatalog();updateHud();refreshRanking();drawScene();
+setMode();renderCharacterCatalog();updateHud();registerVisitor();refreshRanking();drawScene();
 // Atualiza o placar automaticamente a cada 15 segundos quando o jogo está aberto.
 setInterval(()=>{if(document.visibilityState==='visible')refreshRanking();},15000);
 })();
 </script>
+
+<style id="map-return-style">
+#mapReturnButton{position:fixed;top:calc(12px + env(safe-area-inset-top));left:12px;z-index:2147483000;display:inline-flex;align-items:center;gap:7px;padding:11px 15px;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:rgba(10,22,40,.88);color:#fff;font:700 14px system-ui,sans-serif;text-decoration:none;box-shadow:0 4px 18px rgba(0,0,0,.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);touch-action:manipulation}
+#mapReturnButton:active{transform:scale(.97)}
+@media(max-width:600px){#mapReturnButton{top:calc(8px + env(safe-area-inset-top));left:8px;padding:10px 13px;font-size:13px}}
+</style>
+<a id="mapReturnButton" href="../index.html" aria-label="Voltar para escolher outro mapa">↩️ Escolher mapa</a>
 </body>
 </html>
