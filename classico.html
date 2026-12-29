@@ -1032,8 +1032,111 @@ function drawScene(){
   if(rideTrain&&state==='running'){rounded(292,13,176,35,11,'rgba(9,26,44,.86)');ctx.fillStyle='#ffe36a';ctx.font='900 12px system-ui';ctx.textAlign='center';ctx.fillText('🚆 NO TETO DO TREM',380,35);}
   if(state!=='running')drawOverlay();
 }
-function drawOverlay(){ctx.fillStyle='#061321b8';ctx.fillRect(0,0,W,H);rounded(28,270,424,(state==='over'&&reviveAvailable)?320:250,22,'#142941f2');ctx.strokeStyle='#8da7bf';ctx.lineWidth=2;ctx.stroke();ctx.textAlign='center';ctx.fillStyle='#ffdf48';ctx.font='1000 34px system-ui';let title=state==='ready'?'SUBWAY RUN':state==='paused'?'PAUSADO':(finishKind==='coin'?'VOCÊ PEGOU A MOEDA!':'FIM DE JOGO');ctx.fillText(title,240,325);ctx.fillStyle='#fff';ctx.font='bold 17px system-ui';if(state==='ready'){ctx.fillText(noCoin?'DESAFIO NO COIN':'MODO NORMAL',240,365);ctx.font='14px system-ui';ctx.fillText(noCoin?'As moedas aparecem nos trilhos. Não encoste nelas!':'Desvie dos trens e colete moedas.',240,398);ctx.fillText('Use as setas para trocar de pista.',240,425);ctx.fillText('Barreira amarela: PULE  •  Placa: PULE por cima ou DESLIZE por baixo.',240,449);ctx.fillText('Pule quando o trem chegar para subir no teto e desvie dos obstáculos dos vagões!',240,473)}else if(state==='paused'){ctx.fillText('Sua corrida está pausada.',240,390)}else{ctx.fillText('Tempo final: '+fmt(runTime),240,380);ctx.fillText('Distância: '+Math.floor(distance)+' m',240,410);ctx.font='bold 16px system-ui';if(finishKind==='coin'){ctx.fillStyle='#ffdf48';ctx.fillText('NO COIN! Você encostou em uma moeda.',240,448);ctx.fillStyle='#fff';ctx.font='14px system-ui';ctx.fillText('Desvie das moedas para continuar a corrida.',240,474)}else{ctx.font='14px system-ui';ctx.fillText(endReason|| (noCoin?'Tente bater seu recorde NO COIN!':'Boa corrida! Tente novamente.'),240,448)}}ctx.fillStyle='#b8cadd';ctx.font='12px system-ui';ctx.fillText(state==='ready'?'Mude de pista para descer do trem.':'Clique em JOGAR para tentar novamente',240,503);if(state==='over'&&reviveAvailable){rounded(112,520,256,58,16,'#f5c842');ctx.strokeStyle='#fff0a3';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#172538';ctx.font='1000 20px system-ui';ctx.fillText('🔑 REVIVER GRÁTIS',240,556);ctx.fillStyle='#d7e8f5';ctx.font='11px system-ui';ctx.fillText('1 chave grátis nesta partida',240,598)}}
-let lastSpawnLane=1;
+function drawOverlay(){
+  ctx.fillStyle='#061321b8';
+  ctx.fillRect(0,0,W,H);
+
+  rounded(28,270,424,(state==='over'&&reviveAvailable)?320:250,22,'#142941f2');
+
+  ctx.strokeStyle='#8da7bf';
+  ctx.lineWidth=2;
+  ctx.stroke();
+
+  ctx.textAlign='center';
+  ctx.fillStyle='#ffdf48';
+  ctx.font='1000 34px system-ui';
+
+  let title=state==='ready'
+    ?'SUBWAY RUN'
+    :state==='paused'
+      ?'PAUSADO'
+      :(finishKind==='coin'?'VOCÊ PEGOU A MOEDA!':'FIM DE JOGO');
+
+  ctx.fillText(title,240,325);
+
+  ctx.fillStyle='#fff';
+  ctx.font='bold 17px system-ui';
+
+  if(state==='ready'){
+    ctx.fillText(noCoin?'DESAFIO NO COIN':'MODO NORMAL',240,365);
+
+    ctx.font='14px system-ui';
+
+    ctx.fillText(
+      noCoin
+        ? 'As moedas aparecem nos trilhos. Não encoste nelas!'
+        : 'Desvie dos trens e colete moedas.',
+      240,398
+    );
+
+    ctx.fillText('Use as setas para trocar de pista.',240,425);
+
+    ctx.fillText(
+      'Barreira amarela: PULE  •  Placa: PULE por cima ou DESLIZE por baixo.',
+      240,449
+    );
+
+    ctx.fillText(
+      'Pule quando o trem chegar para subir no teto e desvie dos obstáculos dos vagões!',
+      240,473
+    );
+
+  }else if(state==='paused'){
+
+    ctx.fillText('Sua corrida está pausada.',240,390);
+
+  }else{
+
+    ctx.fillText('Tempo final: '+fmt(runTime),240,380);
+    ctx.fillText('Distância: '+Math.floor(distance)+' m',240,410);
+
+    ctx.font='bold 16px system-ui';
+
+    if(finishKind==='coin'){
+      ctx.fillStyle='#ffdf48';
+      ctx.fillText('NO COIN! Você encostou em uma moeda.',240,448);
+
+      ctx.fillStyle='#fff';
+      ctx.font='14px system-ui';
+      ctx.fillText('Desvie das moedas para continuar a corrida.',240,474);
+
+    }else{
+      ctx.font='14px system-ui';
+      ctx.fillText(
+        endReason || (noCoin
+          ? 'Tente bater seu recorde NO COIN!'
+          : 'Boa corrida! Tente novamente.'),
+        240,448
+      );
+    }
+  }
+
+  ctx.fillStyle='#b8cadd';
+  ctx.font='12px system-ui';
+
+  ctx.fillText(
+    state==='ready'
+      ? 'Mude de pista para descer do trem.'
+      : 'Clique em JOGAR para tentar novamente',
+    240,503
+  );
+
+  if(state==='over'&&reviveAvailable){
+    rounded(112,520,256,58,16,'#f5c842');
+
+    ctx.strokeStyle='#fff0a3';
+    ctx.lineWidth=2;
+    ctx.stroke();
+
+    ctx.fillStyle='#172538';
+    ctx.font='1000 20px system-ui';
+    ctx.fillText('🔑 REVIVER GRÁTIS',240,556);
+
+    ctx.fillStyle='#d7e8f5';
+    ctx.font='11px system-ui';
+    ctx.fillText('1 chave grátis nesta partida',240,598);
+  }
+}
 function idleCharacterAnimation(){
   if(state==='ready'){anim+=1/60;drawScene();}
   requestAnimationFrame(idleCharacterAnimation);
