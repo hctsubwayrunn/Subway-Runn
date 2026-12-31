@@ -1444,19 +1444,19 @@ function drawAlternateSky(){
 
 document.addEventListener("DOMContentLoaded",function(){
  const picker=document.getElementById("mapPicker"),open=document.getElementById("mapReturnButton");
- const choices=[...picker.querySelectorAll("[data-map]")];
+ const choices=[...picker.querySelectorAll("[data-map]")]; let classicSelected=location.pathname.endsWith("/classico.html");
  function close(){picker.hidden=true;open.focus();}
- function mark(){choices.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.map===selectedMap)));}
+ function mark(){const classic=classicSelected;const link=document.getElementById("classicMapChoice");if(classic)link.setAttribute("aria-current","page");else link.removeAttribute("aria-current");choices.forEach(b=>b.setAttribute("aria-pressed",String(!classic&&b.dataset.map===selectedMap)));}
  open.addEventListener("click",()=>{
   if(state==="running")pause();
-  mark();picker.hidden=false;choices.find(b=>b.dataset.map===selectedMap).focus();
+  mark();picker.hidden=false;(classicSelected?document.getElementById("classicMapChoice"):choices.find(b=>b.dataset.map===selectedMap)).focus();
  });
  picker.querySelector(".map-close").addEventListener("click",close);
  picker.addEventListener("click",e=>{if(e.target===picker)close();});
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!picker.hidden)close();});
  choices.forEach(b=>b.addEventListener("click",()=>{
   if(state==="running"||state==="paused"){stopMusic();setGameplayScrollLock(false);}
-  selectedMap=b.dataset.map;
+  classicSelected=false;selectedMap=b.dataset.map;
   state="ready";distance=0;worldTime=0;runTime=0;coins=0;objects=[];rideTrain=null;jump=0;slide=0;
   startBtn.textContent="▶ JOGAR";pauseBtn.disabled=true;pauseBtn.textContent="Ⅱ PAUSAR";
   updateHud();drawScene();close();
@@ -1482,15 +1482,28 @@ document.addEventListener("DOMContentLoaded",function(){
 #mapPicker small{display:block;font-weight:500;color:#c9d9e6;margin-top:3px}
 #mapPicker .map-close{margin-top:8px;width:100%}
 </style>
-<button type="button" id="mapReturnButton">🗺 Escolher mapa</button>
+<button type="button" id="mapReturnButton">🔄 Trocar mapa</button>
+<style>
+#mapPicker .map-panel{width:min(100%,560px);padding:20px;border-radius:22px}
+#mapPicker .map-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#mapPicker .map-choice{margin:0;min-height:78px;align-items:center;gap:10px;text-decoration:none}
+#mapPicker .map-choice[aria-pressed="true"],#mapPicker .map-choice[aria-current="page"]{border:2px solid #ffe36a;background:#364452}
+#mapPicker .map-swatch{width:45px;height:49px}
+#mapPicker .map-close{margin-top:14px}
+@media(max-width:440px){#mapPicker .map-options{grid-template-columns:1fr}#mapPicker .map-choice{min-height:58px}#mapPicker .map-swatch{height:36px}}
+</style>
 <div id="mapPicker" hidden role="dialog" aria-modal="true" aria-labelledby="mapHeading">
- <div class="map-panel"><h2 id="mapHeading">Escolher mapa</h2><p>Selecione um cenário para começar uma nova corrida.</p>
- <button type="button" class="map-choice" data-map="snow"><span class="map-swatch" style="background:linear-gradient(#386c97,#d6efff 65%,#7293aa)"></span><span>❄ Neve<small>Montanhas e trilhos congelados</small></span></button>
- <button type="button" class="map-choice" data-map="desert"><span class="map-swatch" style="background:linear-gradient(#df975a,#f7ce85 65%,#9d6742)"></span><span>☀ Deserto<small>Serra e trilhos de areia</small></span></button>
- <button type="button" class="map-choice" data-map="night"><span class="map-swatch" style="background:linear-gradient(#111530,#56377f 65%,#273049)"></span><span>🌃 Cidade noturna<small>Prédios iluminados à noite</small></span></button>
- <button type="button" class="map-choice" data-map="newyear"><span class="map-swatch" style="background:radial-gradient(circle at 65% 30%,#fff2ab,#e8a831 12%,#713e9b 32%,#111b38 75%)"></span><span>🎆 Ano Novo<small>Fogos de artifício e luzes de festa</small></span></button>
-<a href="classico.html" class="map-choice" style="text-decoration:none"><span class="map-swatch" style="background:linear-gradient(#304d6c,#e8bc62)"></span><span>🚇 Mapa Clássico<small>Corrida clássica com tema festivo</small></span></a>
-<button type="button" class="map-close secondary">Voltar ao jogo</button>
+ <div class="map-panel">
+ <h2 id="mapHeading">Trocar mapa</h2>
+ <p>Escolha um dos mapas disponíveis para começar uma nova corrida.</p>
+ <div class="map-options">
+ <a href="classico.html" class="map-choice" id="classicMapChoice"><span class="map-swatch" style="background:linear-gradient(#304d6c,#e8bc62)"></span><span>🚇 Clássico<small>Corrida clássica</small></span></a>
+ <button type="button" class="map-choice" data-map="snow"><span class="map-swatch" style="background:linear-gradient(#386c97,#d6efff 65%,#7293aa)"></span><span>❄ Neve<small>Trilhos congelados</small></span></button>
+ <button type="button" class="map-choice" data-map="newyear"><span class="map-swatch" style="background:radial-gradient(circle at 65% 30%,#fff2ab,#e8a831 12%,#713e9b 32%,#111b38 75%)"></span><span>🎆 Ano Novo<small>Fogos e luzes</small></span></button>
+ <button type="button" class="map-choice" data-map="night"><span class="map-swatch" style="background:linear-gradient(#111530,#56377f 65%,#273049)"></span><span>🌃 Cidade noturna<small>Prédios iluminados</small></span></button>
+ <button type="button" class="map-choice" data-map="desert"><span class="map-swatch" style="background:linear-gradient(#df975a,#f7ce85 65%,#9d6742)"></span><span>☀ Deserto<small>Serras e areia</small></span></button>
+ </div>
+ <button type="button" class="map-close secondary">Voltar ao jogo</button>
  </div>
 </div>
 <style>
