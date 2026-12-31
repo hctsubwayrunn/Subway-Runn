@@ -205,6 +205,7 @@ button{min-height:42px}
 
 .visit-counter{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:9999;padding:8px 12px;border:1px solid #8da9bf;border-radius:999px;background:#102338ed;color:#ffe36a;font-size:12px;font-weight:1000;box-shadow:0 4px 14px #0007;backdrop-filter:blur(8px);pointer-events:none;white-space:nowrap}
 @media(max-width:600px){.visit-counter{top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));font-size:11px;padding:7px 10px}}
+#game{filter:saturate(1.15) contrast(1.06)}
 </style>
 </head>
 <body>
@@ -285,6 +286,7 @@ button{min-height:42px}
 <script>
 (()=>{
 'use strict';
+let selectedMap="snow";
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 const timerEl=document.getElementById('timer'),bestEl=document.getElementById('best'),distanceEl=document.getElementById('distance'),coinEl=document.getElementById('coinCount');
 const startBtn=document.getElementById('start'),pauseBtn=document.getElementById('pause'),modeBtn=document.getElementById('modeBtn'),modeBadge=document.getElementById('modeBadge'),jumpBtn=document.getElementById('jumpBtn'),slideBtn=document.getElementById('slideBtn'),musicBtn=document.getElementById('musicBtn');
@@ -410,17 +412,35 @@ function visitorId(){
   }
   return id;
 }
+function showVisitCountFallback(){
+ if(!visitCountEl)return;
+ let lastKnown=12;
+ try{
+  const saved=localStorage.getItem("subwayRunLastVisitCount");
+  if(saved!==null && Number.isFinite(Number(saved)) && Number(saved)>=0)lastKnown=Number(saved);
+ }catch(e){}
+ visitCountEl.textContent=String(lastKnown);
+ const counter=document.getElementById("visitCounter");
+ if(counter){counter.title="Último total conhecido. Sem conexão com o contador global.";counter.setAttribute("aria-label",lastKnown+" visitas no último registro");}
+ let note=document.getElementById("visitOfflineNote");
+ if(!note&&counter){note=document.createElement("span");note.id="visitOfflineNote";note.textContent=" · salvo";counter.appendChild(note);}
+}
 async function registerVisitor(){
-  if(!GLOBAL_RANKING_URL)return;
+  if(!GLOBAL_RANKING_URL){showVisitCountFallback();return;}
   try{
     const data=await rankingJsonp({action:'visit',visitorId:visitorId()});
     if(!data||!data.ok)throw new Error('Falha ao registrar visita');
     assignedVisitorNumber=Number(data.visitorNumber)||1;
-    if(visitCountEl)visitCountEl.textContent=String(Number(data.visits)||0);
+    if(visitCountEl && data.visits!==null && data.visits!==undefined && Number.isFinite(Number(data.visits)) && Number(data.visits)>=0){
+      visitCountEl.textContent=String(Number(data.visits));
+      try{localStorage.setItem("subwayRunLastVisitCount",String(Number(data.visits)));}catch(e){}
+      const note=document.getElementById("visitOfflineNote");if(note)note.remove();
+      const counter=document.getElementById("visitCounter");if(counter){counter.removeAttribute("title");counter.removeAttribute("aria-label");}
+    }else{showVisitCountFallback();}
     const savedName=safeStorage('subwayRunPlayerName','');if(rankPlayerName&&(!rankPlayerName.value||rankPlayerName.value==='Corredor'||rankPlayerName.value==='Corredor 1'&&!savedName))rankPlayerName.value=savedName||('Corredor '+assignedVisitorNumber);
     if(rankSaveFeedback&&!safeStorage('subwayRunPlayerName',''))rankSaveFeedback.textContent='Seu nome automático é Corredor '+assignedVisitorNumber+'. Seu recorde será enviado ao ranking ao terminar a corrida.';
   }catch(e){
-    if(visitCountEl)visitCountEl.textContent='—';
+    showVisitCountFallback();
     if(!assignedVisitorNumber){assignedVisitorNumber=1;}
     if(rankPlayerName&&!rankPlayerName.value)rankPlayerName.value='Corredor '+assignedVisitorNumber;
   }
@@ -597,7 +617,7 @@ function laneX(l,z){return W/2+(l-1)*trackHalf(z)*.66}
 function yAt(z){return HORIZON+Math.pow(z,1.48)*(H-HORIZON+22)}
 function rounded(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
 function poly(points,color){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);ctx.closePath();ctx.fill()}
-function drawSky(){
+function drawSky(){ if(selectedMap==="newyear"){drawNewYearSky();return;} if(selectedMap!=="snow"){drawAlternateSky();return;}
   // Vale nevado ao amanhecer: montanhas, pinheiros e neve em movimento.
   const sky=ctx.createLinearGradient(0,0,0,HORIZON+170);
   sky.addColorStop(0,'#102b4b');sky.addColorStop(.42,'#4e83a7');sky.addColorStop(.78,'#b9d9e8');sky.addColorStop(1,'#eef8ff');
@@ -846,7 +866,57 @@ function drawActionCue(kind,x,y,scale){
   ctx.fillStyle=label==='PULE'?'#ffe36a':'#b8f2f4';ctx.font=`1000 ${Math.max(6,8*scale)}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,x,top-h/2+.4*scale);
   ctx.restore();
 }
+function glow(x,y,r,color,alpha=.6){
+  if(!Number.isFinite(x+y+r))return;
+  ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha*=alpha;
+  const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.restore();
+}
+function bone(x,y,angle,len,width,color){
+  const ex=x+Math.sin(angle)*len,ey=y+Math.cos(angle)*len;
+  ctx.lineCap='round';ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ex,ey);ctx.stroke();
+  return [ex,ey];
+}
+function colorGrade(){
+  ctx.save();ctx.globalCompositeOperation='soft-light';
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(70,130,255,.55)');g.addColorStop(.5,'rgba(255,190,120,.3)');g.addColorStop(1,'rgba(30,50,120,.5)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.restore();
+  const v=ctx.createRadialGradient(W/2,H*.55,H*.28,W/2,H*.55,H*.7);v.addColorStop(0,'rgba(5,12,30,0)');v.addColorStop(1,'rgba(5,12,30,.38)');ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
+}
+// Ruído procedural (value noise em 3 oitavas, gerado uma vez).
+function hash(i,j){const n=Math.sin(i*127.1+j*311.7)*43758.5453;return n-Math.floor(n)}
+function vnoise(x,y,p){const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g),h=(a,b)=>hash(a%p,b%p);
+  return (h(i,j)*(1-u)+h(i+1,j)*u)*(1-v)+(h(i,j+1)*(1-u)+h(i+1,j+1)*u)*v}
+const noiseTile=document.createElement('canvas');noiseTile.width=noiseTile.height=128;
+(()=>{const c=noiseTile.getContext('2d'),im=c.createImageData(128,128);
+  for(let y=0;y<128;y++)for(let x=0;x<128;x++){const n=vnoise(x/16,y/16,8)*.55+vnoise(x/6.4,y/6.4,20)*.3+vnoise(x/2,y/2,64)*.15,k=(y*128+x)*4,l=60+n*140;
+    im.data[k]=im.data[k+1]=im.data[k+2]=l;im.data[k+3]=255;}
+  c.putImageData(im,0,0);})();
+const noisePattern=ctx.createPattern(noiseTile,'repeat');
+function softShadow(x,y,rx,ry,a){
+  ctx.save();ctx.translate(x,y);ctx.scale(rx,ry);
+  const g=ctx.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,`rgba(8,20,45,${a})`);g.addColorStop(.55,`rgba(8,20,45,${a*.5})`);g.addColorStop(1,'rgba(8,20,45,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,1,0,Math.PI*2);ctx.fill();ctx.restore();
+}
+function hdrSky(){
+  glow(370,HORIZON*.45,190,'#ffb46b',.55);glow(370,HORIZON*.45,60,'#fff3d0',.95);glow(370,HORIZON*.45,22,'#ffffff',1);
+  glow(W/2,HORIZON,230,'#7fb4ff',.3);
+}
+function groundFx(){
+  // textura de neve com ruído
+  ctx.save();ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=.6;const off=(worldTime*220)%128;
+  ctx.translate(0,off);ctx.fillStyle=noisePattern;ctx.fillRect(-40,HORIZON-off,W+80,H-HORIZON+60);ctx.restore();
+  // mapa de rugosidade: onde é liso (ruído baixo), a neve reflete mais
+  for(let i=0;i<90;i++){
+    const z=((hash(i,3)+worldTime*.35)%1+1)%1,x=W/2+(hash(i,7)*2-1)*trackHalf(z)*1.3,rough=vnoise(i*.7,3,64);
+    if(rough<.55)glow(x,yAt(z),1+z*5,'#ffffff',(1-rough)*z*(.5+.5*Math.sin(worldTime*5+i)));
+  }
+  // oclusão de ambiente no horizonte
+  const g=ctx.createLinearGradient(0,HORIZON,0,HORIZON+90);g.addColorStop(0,'rgba(10,25,55,.45)');g.addColorStop(1,'rgba(10,25,55,0)');
+  ctx.fillStyle=g;ctx.fillRect(-40,HORIZON,W+80,90);
+}
 function drawCoins(obj,x,y,scale){
+  glow(x,y,34*scale,'#ffb300',.7);
   ctx.save();ctx.translate(x,y);const spin=.32+Math.abs(Math.cos(worldTime*8+obj.z*5))*.68;ctx.scale(scale*spin,scale);
   ctx.shadowColor='#ffc928';ctx.shadowBlur=18*scale;ctx.fillStyle='#b96c14';ctx.beginPath();ctx.ellipse(0,2,13,18,0,0,Math.PI*2);ctx.fill();
   const gold=ctx.createLinearGradient(-10,-16,10,16);gold.addColorStop(0,'#fff6a6');gold.addColorStop(.28,'#ffe34b');gold.addColorStop(.62,'#f4a91e');gold.addColorStop(1,'#fff07a');
@@ -858,7 +928,7 @@ function drawCoins(obj,x,y,scale){
 function drawObjects(){
   const ordered=[...objects].sort((a,b)=>a.z-b.z);
   // Trens atrás; obstáculos no teto são desenhados por cima do vagão correspondente.
-  for(const o of ordered)if(o.kind==='train')drawTrain(o);
+  for(const o of ordered)if(o.kind==='train'){const z=clamp(o.z,0,1);softShadow(laneX(o.lane,z),yAt(z),100*(.18+z*.92),34*(.18+z*.92),.65);drawTrain(o);}
   for(const o of ordered){
     if(o.kind!=='roofBarrier'&&o.kind!=='roofGate')continue;
     const z=clamp(o.z,0,1.08),scale=.18+z*.92,x=laneX(o.lane,Math.min(1,z));
@@ -869,6 +939,7 @@ function drawObjects(){
   for(const o of ordered){
     if(o.kind==='train'||o.kind==='roofBarrier'||o.kind==='roofGate')continue;
     const z=clamp(o.z,0,1.08),scale=.18+z*.92,x=laneX(o.lane,Math.min(1,z)),y=yAt(Math.min(1,z));
+    softShadow(x,y,(o.kind==='coin'?20:70)*scale,(o.kind==='coin'?7:18)*scale,o.kind==='coin'?.35:.6);
     if(o.kind==='barrier')drawBarrier(o,x,y,scale);
     else if(o.kind==='gate')drawGate(o,x,y,scale);
     else if(o.kind==='coin')drawCoins(o,x,y-18*scale,scale);
@@ -881,52 +952,77 @@ function trainRoofLift(train){
   // Ajusta os pés do personagem para ficarem apoiados no teto desenhado.
   return Math.max(70,663-(roofY-70));
 }
+let runPhase=0,runAnim=0;
 function drawRunner(){
   const skin=CHARACTERS[selectedCharacterIndex];
   const airborne=jump>18;
   const idle=state==='ready';
   const idleBreath=idle?Math.sin(anim*2.8)*1.5:0;
-  const x=laneX(visualLane,1),bob=(slide>0||airborne)?0:(idle?idleBreath:Math.abs(Math.sin(anim*18))*3.5);
+  const x=laneX(visualLane,1),bob=idle?idleBreath:0;
   const roofBob=rideTrain?Math.sin(anim*8)*.8:0;
   const verticalOffset=rideTrain?trainRoofLift(rideTrain)+jump:jump;
   const shadowScale=1-clamp(jump/230,0,.58);
   const landingAmount=landSquash>0?landSquash/.16:0;
-  const landingScaleX=1+landingAmount*.08,landingScaleY=1-landingAmount*.12;
-  ctx.save();ctx.globalAlpha=.32*(1-clamp(jump/260,0,.8));ctx.fillStyle='#06111b';ctx.beginPath();ctx.ellipse(x,707-(rideTrain?trainRoofLift(rideTrain):0),38*shadowScale,11*shadowScale,0,0,Math.PI*2);ctx.fill();ctx.restore();
+  const landingScaleX=1+landingAmount*.04,landingScaleY=1-landingAmount*.05;
+  softShadow(x,707-(rideTrain?trainRoofLift(rideTrain):0),58*shadowScale,18*shadowScale,.65*(1-clamp(jump/260,0,.8)));
   ctx.save();ctx.translate(x,663-verticalOffset-bob-roofBob);ctx.rotate(playerTilt+(airborne?-.035:0)+(idle?Math.sin(anim*1.4)*.018:0));ctx.scale(1.34*landingScaleX,1.34*landingScaleY);
   if(idle)ctx.scale(1+Math.sin(anim*2.8)*.006,1+Math.sin(anim*2.8)*.009);
-  if(slide>0){
-    // Silhueta baixa e compacta; as cores seguem a skin selecionada.
-    ctx.translate(0,13);ctx.scale(1.06,.76);
-    const pulse=Math.sin(slidePhase*15)*2;ctx.rotate(-.12);
-    rounded(-28,9,56,25,12,skin.packDark);rounded(-20,4,40,22,10,skin.coatMid);rounded(-13,-7,26,22,9,skin.skin);
-    rounded(-30,29,30,9,5,skin.shoes);rounded(1,29,30,9,5,skin.shoes);
-    rounded(-23,7+pulse,11,26,5,skin.pants);rounded(12,7-pulse,11,26,5,skin.pants);
-  }else{
-    const runRate=18+speed*5,swing=airborne?0:Math.sin(anim*runRate),legSwing=swing*12,armSwing=swing*15;
-    // Pernas e calçados personalizados por personagem.
-    ctx.lineCap='round';ctx.strokeStyle=skin.pants;ctx.lineWidth=11;ctx.beginPath();
-    if(airborne){ctx.moveTo(-8,31);ctx.lineTo(-20,43);ctx.lineTo(-12,52);ctx.moveTo(8,31);ctx.lineTo(20,43);ctx.lineTo(12,52);}
-    else{ctx.moveTo(-8,31);ctx.lineTo(-13+legSwing*.45,47);ctx.lineTo(-17+legSwing,61);ctx.moveTo(8,31);ctx.lineTo(13-legSwing*.45,47);ctx.lineTo(17-legSwing,61);}
-    ctx.stroke();
-    if(airborne){rounded(-26,47,24,12,6,skin.shoes);rounded(2,47,24,12,6,skin.shoes);}
-    else{rounded(-28+legSwing,57,24,12,6,skin.shoes);rounded(4-legSwing,57,24,12,6,skin.shoes);}
-    ctx.fillStyle=skin.accent;ctx.fillRect(airborne?-23:-25+legSwing,airborne?55:65,18,3);ctx.fillRect(airborne?5:7-legSwing,airborne?55:65,18,3);
-    // Braços com tom de pele individual.
-    ctx.strokeStyle=skin.skin;ctx.lineWidth=9;ctx.beginPath();
-    if(airborne){ctx.moveTo(-17,-8);ctx.lineTo(-27,-23);ctx.lineTo(-33,-31);ctx.moveTo(17,-8);ctx.lineTo(27,-23);ctx.lineTo(33,-31);}
-    else{ctx.moveTo(-17,-8);ctx.lineTo(-25-armSwing*.45,8);ctx.lineTo(-29-armSwing,20);ctx.moveTo(17,-8);ctx.lineTo(25+armSwing*.45,8);ctx.lineTo(29+armSwing,20);}
-    ctx.stroke();
-    // Casaco, capuz e detalhes exclusivos de cor.
-    const jacket=ctx.createLinearGradient(-20,-10,20,48);jacket.addColorStop(0,skin.coat);jacket.addColorStop(.55,skin.coatMid);jacket.addColorStop(1,skin.coatDark);
-    rounded(-20,-11,40,53,12,jacket);rounded(-12,-13,24,15,8,skin.coatDark);
-    ctx.strokeStyle=skin.accent;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-3);ctx.lineTo(0,37);ctx.moveTo(-13,16);ctx.lineTo(13,16);ctx.stroke();
-    // Mochila e bolso acompanham a paleta do personagem.
-    rounded(-24,-2,10,34,5,skin.packDark);rounded(14,-2,10,34,5,skin.packDark);
-    const pack=ctx.createLinearGradient(-10,0,10,30);pack.addColorStop(0,skin.pack);pack.addColorStop(1,skin.packDark);rounded(-11,3,22,29,7,pack);rounded(-7,12,14,11,4,skin.packAccent);
-    ctx.strokeStyle=skin.accent;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-7,7);ctx.lineTo(7,7);ctx.stroke();
-    // Cabeça, cabelo e acessório variam de personagem para personagem.
+  // ESQUELETO: quadril > joelho > pé e ombro > cotovelo > mão, com profundidade (z).
+  // A fase é acumulada para a passada não "pular" quando a velocidade muda.
+  runPhase+=Math.max(0,Math.min(anim-runAnim,.05))*(13+speed*4);runAnim=anim;
+  const air=clamp(jump/35,0,1),rising=jumpV>0?1:0;
+  const rolling=slide>0,prog=rolling?clamp(1-slide/SLIDE_DURATION,0,1):0;
+  const tuck=rolling?clamp(Math.min(prog*6,(1-prog)*5),0,1):0;
+  const run=idle?0:1,side=clamp(laneVelocity/10,-1,1),mix=(u,v,t)=>u+(v-u)*t;
+  const bounce=run*(1-air)*(1-tuck)*Math.abs(Math.cos(runPhase))*5;
+  const hipY=29-bounce+landingAmount*8+tuck*15,sway=run*(1-air)*Math.sin(runPhase)*2.5;
+  const lean=mix(.22*run,.12,air),twist=run*(1-air)*Math.sin(runPhase)*3;
+  // joint: avança "len" no ângulo "ang" (positivo = para a frente)
+  const joint=(p,len,ang,dx)=>({x:p.x+dx,y:p.y+len*Math.cos(ang),z:p.z-len*Math.sin(ang)});
+  const hip={x:sway,y:hipY,z:0};
+  const chest={x:sway*.3,y:hipY-36*Math.cos(lean+tuck*1.1),z:-36*Math.sin(lean+tuck*1.1)};
+  const headP={x:chest.x,y:chest.y-21*Math.cos(tuck*1.6),z:chest.z-21*Math.sin(tuck*1.6)};
+  const legs=[],arms=[];
+  for(const s of [-1,1]){
+    const p=runPhase+(s>0?Math.PI:0),front=s<0;
+    let th=run*.8*Math.sin(p),kn=run*(.25+1.6*Math.max(0,Math.cos(p)));
+    th=mix(th,front?mix(.5,1.15,rising):mix(.1,-.35,rising),air);kn=mix(kn,front?mix(.7,1.9,rising):mix(.5,1.2,rising),air);
+    th=mix(th,1.9,tuck);kn=mix(kn,2.4,tuck);
+    const h={x:hip.x+s*8,y:hip.y,z:0},k=joint(h,18,th,s*side*3),f=joint(k,18,th-kn,s*Math.abs(side)*3);
+    legs.push([h,k,f]);
+    let sh=-run*.9*Math.sin(p),el=mix(.15,1.5,run),out=4;
+    sh=mix(sh,front?-.5:2.3,air);el=mix(el,.7,air);out=mix(out,9,air)+Math.abs(side)*6;
+    sh=mix(sh,1.1,tuck);el=mix(el,1.7,tuck);out=mix(out,3,tuck);
+    const o={x:chest.x+s*17,y:chest.y+5,z:chest.z+s*twist},e=joint(o,16,sh,s*out),m=joint(e,14,sh+el,-s*2);
+    arms.push([o,e,m]);
+  }
+  // Cambalhota: gira todas as juntas em torno do centro do corpo.
+  const ang=rolling?prog*Math.PI*2:0,c=Math.cos(ang),sn=Math.sin(ang);
+  const P=p=>{const dy=p.y-38,y=38+dy*c+p.z*sn,z=p.z*c-dy*sn;return{x:p.x,y:y+z*.28,z,k:1+z*.004}};
+  const limb=(u,v,w,color)=>{ctx.lineCap='round';ctx.strokeStyle=color;ctx.lineWidth=w*(u.k+v.k)/2;ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.lineTo(v.x,v.y);ctx.stroke();};
+  const parts=[];
+  for(const L of legs){const [h,k,f]=L.map(P);parts.push({z:(k.z+f.z)/2,d:()=>{
+    limb(h,k,13,skin.pants);limb(k,f,10,skin.pants);
+    const w=24*f.k,t=12*f.k+clamp(f.z*.25,-3,5);
+    rounded(f.x-w/2,f.y-4,w,t,6,skin.shoes);ctx.fillStyle=skin.accent;ctx.fillRect(f.x-w*.36,f.y+t-7,w*.72,3);}});}
+  for(const A of arms){const [o,e,m]=A.map(P);parts.push({z:(e.z+m.z)/2,d:()=>{
+    limb(o,e,11,skin.coatMid);limb(e,m,8,skin.coatDark);
+    ctx.fillStyle=skin.skin;ctx.beginPath();ctx.arc(m.x,m.y,5*m.k,0,Math.PI*2);ctx.fill();}});}
+  const H0=P(hip),C=P(chest),N=P(headP);
+  parts.push({z:(H0.z+C.z)/2,d:()=>{
+    const g=ctx.createLinearGradient(C.x-20,C.y,H0.x+20,H0.y);g.addColorStop(0,skin.coat);g.addColorStop(.55,skin.coatMid);g.addColorStop(1,skin.coatDark);
+    limb(H0,C,24,skin.coatDark);
+    poly([[C.x-18,C.y],[C.x+18,C.y],[H0.x+13,H0.y],[H0.x-13,H0.y]],g);
+    limb({...C,x:C.x-12},{...C,x:C.x+12},14,skin.coat);
+    // Mochila presa às costas, acompanhando o tronco
+    const mx=(C.x+H0.x)/2,my=(C.y+H0.y)/2;
+    const pk=ctx.createLinearGradient(mx-10,my-14,mx+10,my+14);pk.addColorStop(0,skin.pack);pk.addColorStop(1,skin.packDark);
+    rounded(mx-12,my-14,24,28,8,pk);rounded(mx-7,my-4,14,11,4,skin.packAccent);glow(mx,my-8,16,skin.accent,.5);}});
+  parts.push({z:N.z+1,d:()=>{limb(C,N,11,skin.skin);
+    limb({...C,x:C.x-7,y:C.y-2},{...C,x:C.x+7,y:C.y-2},7,skin.coatDark);ctx.save();ctx.translate(N.x,N.y+23);
     rounded(-13,-43,26,29,10,skin.skin);
+    for(const e of [-13.5,13.5]){ctx.fillStyle=skin.skin;ctx.beginPath();ctx.ellipse(e,-27,3.2,5,0,0,Math.PI*2);ctx.fill();}
+    rounded(-13,-43,26,23,10,skin.hairStyle==='hood'?skin.coatDark:skin.hair);
     if(skin.hairStyle==='curly'){
       // Caio: cabelo ruivo cacheado, com volume e cachos visíveis por trás.
       rounded(-16,-51,32,20,10,skin.hair);
@@ -946,7 +1042,7 @@ function drawRunner(){
       rounded(-15,-48,30,16,7,skin.cap);rounded(-16,-36,32,5,3,skin.capBand);
       ctx.fillStyle=skin.accent;ctx.beginPath();ctx.arc(0,-48,3,0,Math.PI*2);ctx.fill();
     }else if(skin.hairStyle==='hood'){
-      rounded(-18,-48,36,24,12,skin.coatDark);rounded(-13,-43,26,11,5,skin.cap);
+      rounded(-18,-48,36,32,14,skin.coatDark);rounded(-1,-44,2,24,1,skin.cap);
     }else if(skin.hairStyle==='spiky'){
       rounded(-14,-49,28,14,6,skin.hair);
       for(let j=-1;j<=1;j++){poly([[j*8-5,-44],[j*8,-55],[j*8+6,-44]],skin.hair);}
@@ -954,14 +1050,8 @@ function drawRunner(){
     }else{
       rounded(-15,-47,30,12,6,skin.cap);rounded(-17,-39,34,7,4,skin.capBand);
     }
-    ctx.fillStyle=skin.accent;ctx.beginPath();ctx.arc(0,-31,2,0,Math.PI*2);ctx.fill();
-    // Olhos piscam em intervalos naturais, dando vida ao rosto do personagem.
-    const blinkCycle=(anim+selectedCharacterIndex*.73)%4.1;
-    ctx.strokeStyle='#263443';ctx.lineWidth=1.7;ctx.lineCap='round';
-    if(blinkCycle>3.94){ctx.beginPath();ctx.moveTo(-7,-31);ctx.lineTo(-3,-31);ctx.moveTo(3,-31);ctx.lineTo(7,-31);ctx.stroke();}
-    else{ctx.fillStyle='#172331';ctx.beginPath();ctx.ellipse(-5,-31,1.7,2.4,0,0,Math.PI*2);ctx.ellipse(5,-31,1.7,2.4,0,0,Math.PI*2);ctx.fill();}
-    ctx.strokeStyle='#8b4d43';ctx.lineWidth=1.25;ctx.beginPath();ctx.moveTo(-2,-24);ctx.quadraticCurveTo(0,-22.5,2,-24);ctx.stroke();
-  }
+    ctx.restore();}});
+  parts.sort((u,v)=>u.z-v.z).forEach(p=>p.d());
   // Selo visual de administrador acima da cabeça do corredor, incluindo ao pular/agachar.
   if(isAdmin){
     ctx.save();
@@ -981,12 +1071,18 @@ function drawRunner(){
   ctx.restore();
 }
 
+let chaseLift=0;
 function drawScene(){
   ctx.clearRect(0,0,W,H);
   // A câmera chase acompanha o corredor com atraso suave, inclinação e balanço leves.
   // A interface fica fora desta transformação para permanecer estável na tela.
-  ctx.save();ctx.translate(W/2,H/2);ctx.rotate(cameraRoll);ctx.translate(-W/2-cameraX,-H/2+cameraBob);
-  drawSky();drawTrack();drawDepthArchitecture();drawObjects();drawRunner();
+  // Chase cam: perto do corredor, seguindo a faixa, o pulo e o teto do trem.
+  const lift=state==='ready'?0:jump+(rideTrain?trainRoofLift(rideTrain):0);
+  chaseLift+=(Math.min(lift*.3,70)-chaseLift)*.12;
+  const followX=(laneX(visualLane,1)-W/2)*.22;
+  ctx.save();ctx.translate(W/2,H*.55-40);ctx.rotate(cameraRoll);ctx.scale(1.2,1.2);ctx.translate(-W/2-followX,-H*.55+chaseLift+cameraBob);
+  ctx.save(); if(selectedMap==="desert")ctx.filter="sepia(.68) saturate(1.35)"; if(selectedMap==="night")ctx.filter="brightness(.67) hue-rotate(24deg)"; drawSky();hdrSky();drawTrack();groundFx();drawDepthArchitecture();ctx.restore();drawObjects();drawRunner();
+  colorGrade();
   // Vinheta discreta e linhas de velocidade nas laterais para reforçar a corrida em perseguição.
   const vignette=ctx.createLinearGradient(0,0,W,0);vignette.addColorStop(0,'rgba(4,14,25,.24)');vignette.addColorStop(.18,'rgba(4,14,25,0)');vignette.addColorStop(.82,'rgba(4,14,25,0)');vignette.addColorStop(1,'rgba(4,14,25,.24)');ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);
   // Sem riscos de velocidade piscando: a pista permanece visualmente estável.
@@ -1049,7 +1145,7 @@ function updateMusicButton(){if(!musicBtn)return;musicBtn.textContent=musicEnabl
 if(musicBtn){updateMusicButton();musicBtn.addEventListener('click',()=>{musicEnabled=!musicEnabled;try{localStorage.setItem('subwayRunMusicEnabled',String(musicEnabled));}catch(e){}updateMusicButton();if(musicEnabled&&state==='running')startMusic();else stopMusic();});}
 function start(){setGameplayScrollLock(false);lane=1;visualLane=1;laneFrom=1;laneChangeTime=LANE_CHANGE_DURATION;laneVelocity=0;playerTilt=0;cameraX=0;cameraRoll=0;cameraBob=0;rideTrain=null;jump=0;jumpV=0;jumpBuffer=0;slide=0;slidePhase=0;landSquash=0;objects=[];runTime=0;distance=0;speed=.36;spawnClock=0;trainCooldown=0;coins=0;lastSpawnLane=1;endReason='';finishKind='';reviveAvailable=true;reviveShield=0;state='running';startMusic();startBtn.textContent='↻ RECOMEÇAR';pauseBtn.disabled=false;pauseBtn.textContent='Ⅱ PAUSAR';last=performance.now();updateHud();}
 function pause(){if(state==='running'){stopMusic();state='paused';setGameplayScrollLock(true);pauseBtn.textContent='▶ CONTINUAR';}else if(state==='paused'){state='running';startMusic();setGameplayScrollLock(false);pauseBtn.textContent='Ⅱ PAUSAR';last=performance.now();requestAnimationFrame(loop)}}
-function endGame(reason='Você bateu em um obstáculo!',kind='collision'){if(state!=='running')return;endReason=reason;finishKind=kind;stopMusic();state='over';setGameplayScrollLock(true);if(runTime>best){best=runTime;localStorage.setItem(noCoin?'subwayRunBestNoCoin':'subwayRunBestNormal',String(best))}pauseBtn.disabled=true;updateHud();updateCharacterCatalogState();saveRunRecord()}
+function endGame(reason='Você bateu em um obstáculo!',kind='collision'){if(state!=='running')return;endReason=reason;finishKind=kind;stopMusic();state='over';setGameplayScrollLock(false);if(runTime>best){best=runTime;localStorage.setItem(noCoin?'subwayRunBestNoCoin':'subwayRunBestNormal',String(best))}pauseBtn.disabled=true;updateHud();updateCharacterCatalogState();saveRunRecord()}
 function reviveRun(){if(state!=='over'||!reviveAvailable)return;reviveAvailable=false;reviveShield=2.0;state='running';startMusic();setGameplayScrollLock(false);endReason='';finishKind='';pauseBtn.disabled=false;pauseBtn.textContent='Ⅱ PAUSAR';last=performance.now();drawScene();requestAnimationFrame(loop)}
 function leaveTrain(){
   if(!rideTrain)return;
@@ -1277,14 +1373,122 @@ rankSaveName.addEventListener('click',e=>{e.preventDefault();savePlayerNickname(
 setMode();renderCharacterCatalog();updateHud();registerVisitor();refreshRanking();drawScene();
 // Atualiza o placar automaticamente a cada 15 segundos quando o jogo está aberto.
 setInterval(()=>{if(document.visibilityState==='visible')refreshRanking();},15000);
+let newYearGreetingTimer;
+function showNewYearGreeting(){
+ const greeting=document.getElementById("newYearGreeting");
+ greeting.hidden=false;
+ clearTimeout(newYearGreetingTimer);
+ newYearGreetingTimer=setTimeout(()=>{greeting.hidden=true;},3500);
+}
+function drawNewYearSky(){
+ const sky=ctx.createLinearGradient(0,0,0,H);
+ sky.addColorStop(0,"#10152f");sky.addColorStop(.42,"#513479");sky.addColorStop(1,"#26324c");
+ ctx.fillStyle=sky;ctx.fillRect(-100,-100,W+200,H+200);
+ for(let i=0;i<65;i++){
+  ctx.fillStyle=i%3?"#d9d8ff":"#ffeab2";
+  ctx.fillRect((i*83)%W,(i*37)%185,1.5,1.5);
+ }
+ for(let i=0;i<19;i++){
+  const x=i*30-35,h=25+(i*41)%100,y=HORIZON-h;
+  ctx.fillStyle=i%2?"#252543":"#34304e";ctx.fillRect(x,y,28,h+18);
+  for(let j=0;j<9;j++)for(let k=0;k<3;k++)if((i+j+k)%3){
+   ctx.fillStyle=(i+k)%2?"#ffd878":"#87dcff";ctx.fillRect(x+4+k*8,y+6+j*10,3,5);
+  }
+ }
+ const colors=["#ffd65e","#ff7baa","#7be9ff","#bca1ff"];
+ for(let b=0;b<4;b++){
+  const t=(worldTime*.27+b*.27)%1, x=[85,330,205,415][b], y=[105,75,145,130][b];
+  ctx.save();ctx.globalAlpha=Math.max(0,1-t);
+  ctx.strokeStyle=colors[b];ctx.lineWidth=2;
+  for(let k=0;k<24;k++){
+   const a=k*Math.PI*2/24,r=8+t*68;
+   ctx.beginPath();ctx.moveTo(x+Math.cos(a)*r*.65,y+Math.sin(a)*r*.65);
+   ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r+t*t*9);ctx.stroke();
+  }
+  ctx.restore();
+ }
+ ctx.fillStyle="#353052";ctx.fillRect(0,HORIZON+10,W,H);
+ rounded(185,HORIZON-48,110,18,5,"#583366");
+ ctx.fillStyle="#ffe38a";ctx.font="900 9px system-ui";ctx.textAlign="center";ctx.fillText("ROTA FESTIVA",240,HORIZON-36);
+}
+function drawAlternateSky(){
+ const night=selectedMap==="night";
+ const sky=ctx.createLinearGradient(0,0,0,H);
+ sky.addColorStop(0,night?"#111530":"#df975a");sky.addColorStop(.42,night?"#70459a":"#f7ce85");sky.addColorStop(1,night?"#273049":"#b78050");
+ ctx.fillStyle=sky;ctx.fillRect(-100,-100,W+200,H+200);
+ ctx.fillStyle=night?"#e8e6ff":"#fff0ad";ctx.beginPath();ctx.arc(350,105,25,0,Math.PI*2);ctx.fill();
+ if(night){
+  for(let i=0;i<75;i++){ctx.fillStyle="#e4d7ff";ctx.fillRect((i*83)%W,(i*37)%190,1.5,1.5);}
+  for(let i=0;i<17;i++){
+   const x=i*34-35,h=25+(i*41)%95,y=HORIZON-h;
+   ctx.fillStyle=i%2?"#292345":"#393050";ctx.fillRect(x,y,30,h+16);
+   ctx.fillStyle="#f6c777";for(let j=0;j<8;j++)for(let k=0;k<3;k++)if((i+j+k)%3)ctx.fillRect(x+5+k*8,y+6+j*10,3,5);
+  }
+ }else{
+  for(let layer=0;layer<3;layer++)for(let i=0;i<7;i++){
+   const x=i*100-50,base=HORIZON-layer*12;
+   ctx.fillStyle=["#bd885b","#a36d48","#825638"][layer];ctx.beginPath();ctx.moveTo(x,base+20);ctx.lineTo(x+22,base-35-(i*17)%50);ctx.lineTo(x+70,base-32-(i*13)%35);ctx.lineTo(x+105,base+20);ctx.closePath();ctx.fill();
+  }
+ }
+ ctx.fillStyle=night?"#302b49":"#a6764c";ctx.fillRect(0,HORIZON+10,W,H);
+ rounded(182,HORIZON-48,116,18,5,night?"#332650":"#86532f");
+ ctx.fillStyle="#fff2cf";ctx.font="900 9px system-ui";ctx.textAlign="center";ctx.fillText(night?"CIDADE NOTURNA":"ROTA DO DESERTO",240,HORIZON-36);
+}
+
+document.addEventListener("DOMContentLoaded",function(){
+ const picker=document.getElementById("mapPicker"),open=document.getElementById("mapReturnButton");
+ const choices=[...picker.querySelectorAll("[data-map]")];
+ function close(){picker.hidden=true;open.focus();}
+ function mark(){choices.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.map===selectedMap)));}
+ open.addEventListener("click",()=>{
+  if(state==="running")pause();
+  mark();picker.hidden=false;choices.find(b=>b.dataset.map===selectedMap).focus();
+ });
+ picker.querySelector(".map-close").addEventListener("click",close);
+ picker.addEventListener("click",e=>{if(e.target===picker)close();});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!picker.hidden)close();});
+ choices.forEach(b=>b.addEventListener("click",()=>{
+  if(state==="running"||state==="paused"){stopMusic();setGameplayScrollLock(false);}
+  selectedMap=b.dataset.map;
+  state="ready";distance=0;worldTime=0;runTime=0;coins=0;objects=[];rideTrain=null;jump=0;slide=0;
+  startBtn.textContent="▶ JOGAR";pauseBtn.disabled=true;pauseBtn.textContent="Ⅱ PAUSAR";
+  updateHud();drawScene();close();
+  if(selectedMap==="newyear")showNewYearGreeting();
+ }));
+ mark();
+});
+
 })();
 </script>
 
-<style id="map-return-style">
-#mapReturnButton{position:fixed;top:calc(12px + env(safe-area-inset-top));left:12px;z-index:2147483000;display:inline-flex;align-items:center;gap:7px;padding:11px 15px;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:rgba(10,22,40,.88);color:#fff;font:700 14px system-ui,sans-serif;text-decoration:none;box-shadow:0 4px 18px rgba(0,0,0,.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);touch-action:manipulation}
-#mapReturnButton:active{transform:scale(.97)}
-@media(max-width:600px){#mapReturnButton{top:calc(8px + env(safe-area-inset-top));left:8px;padding:10px 13px;font-size:13px}}
+
+
+<style>
+#mapReturnButton{position:fixed;top:10px;left:10px;z-index:1000;font:800 13px system-ui;background:#203b56;color:white;border:1px solid #92abc1;border-radius:18px;padding:11px 15px;box-shadow:0 3px 10px #0006}
+#mapPicker[hidden]{display:none!important}
+#mapPicker{position:fixed;inset:0;z-index:20000;background:#061321d9;display:grid;place-items:center;padding:16px;overflow:auto}
+#mapPicker .map-panel{width:min(100%,440px);max-height:90vh;overflow:auto;background:linear-gradient(150deg,#284661,#102338);border:1px solid #829db4;border-radius:20px;padding:18px;color:white;box-shadow:0 16px 50px #0008}
+#mapPicker h2{margin:0 0 5px;color:#ffe36a}#mapPicker p{font-size:13px;color:#c9d9e6;margin:0 0 14px}
+#mapPicker .map-choice{display:flex;align-items:center;gap:12px;width:100%;margin:9px 0;text-align:left;background:#213b53;color:white;border:1px solid #66849d;box-shadow:0 3px 0 #0a1928;padding:9px;border-radius:12px}
+#mapPicker .map-choice[aria-pressed="true"]{border:2px solid #ffe36a}
+#mapPicker .map-swatch{width:58px;height:44px;flex:none;border-radius:8px}
+#mapPicker small{display:block;font-weight:500;color:#c9d9e6;margin-top:3px}
+#mapPicker .map-close{margin-top:8px;width:100%}
 </style>
-<a id="mapReturnButton" href="index.html" aria-label="Voltar para escolher outro mapa">↩️ Escolher mapa</a>
+<button type="button" id="mapReturnButton">🗺 Escolher mapa</button>
+<div id="mapPicker" hidden role="dialog" aria-modal="true" aria-labelledby="mapHeading">
+ <div class="map-panel"><h2 id="mapHeading">Escolher mapa</h2><p>Selecione um cenário para começar uma nova corrida.</p>
+ <button type="button" class="map-choice" data-map="snow"><span class="map-swatch" style="background:linear-gradient(#386c97,#d6efff 65%,#7293aa)"></span><span>❄ Neve<small>Montanhas e trilhos congelados</small></span></button>
+ <button type="button" class="map-choice" data-map="desert"><span class="map-swatch" style="background:linear-gradient(#df975a,#f7ce85 65%,#9d6742)"></span><span>☀ Deserto<small>Serra e trilhos de areia</small></span></button>
+ <button type="button" class="map-choice" data-map="night"><span class="map-swatch" style="background:linear-gradient(#111530,#56377f 65%,#273049)"></span><span>🌃 Cidade noturna<small>Prédios iluminados à noite</small></span></button>
+ <button type="button" class="map-choice" data-map="newyear"><span class="map-swatch" style="background:radial-gradient(circle at 65% 30%,#fff2ab,#e8a831 12%,#713e9b 32%,#111b38 75%)"></span><span>🎆 Ano Novo<small>Fogos de artifício e luzes de festa</small></span></button>
+<button type="button" class="map-close secondary">Voltar ao jogo</button>
+ </div>
+</div>
+<style>
+#newYearGreeting[hidden]{display:none!important}
+#newYearGreeting{position:fixed;top:22%;left:50%;transform:translateX(-50%);z-index:21000;pointer-events:none;width:max-content;max-width:94%;padding:16px 22px;border:2px solid #ffdc70;border-radius:18px;background:linear-gradient(135deg,#352052f2,#16243df2);color:#ffe481;text-align:center;font:1000 clamp(23px,6vw,40px) system-ui;letter-spacing:1px;text-shadow:0 2px 8px #c58b32;box-shadow:0 0 32px #eebd5055}
+</style>
+<div id="newYearGreeting" hidden role="status">🎆 FELIZ ANO NOVO! 🎆</div>
 </body>
 </html>
